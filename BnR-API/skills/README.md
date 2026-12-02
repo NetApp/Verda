@@ -16,6 +16,7 @@ Three skills built on the scripts and docs of the numbered BnR-API sections:
 skills/
   _shared/          conventions.md, tested-status.md (source of truth)
   sync.sh           copies scripts and docs into the skill folders
+  package.sh        runs sync.sh, checks the skills and builds the .skill files
   bnr-k8s-*/        SKILL.md (hand-written) + generated copies
 ```
 
@@ -31,9 +32,16 @@ Never edit the generated copies. Edit the numbered sections (or `_shared/`), the
 
 Only each `SKILL.md` is edited by hand. Update `_shared/tested-status.md` when test results change.
 
-## Install
+## Package and install
 
-Package each skill folder as a `.skill` file (zip with the folder at its root) and add it in Claude, or copy the folders to the skills directory of Claude Code.
+```bash
+./package.sh              # sync, check, write ../../skill-packages/<skill>.skill
+./package.sh -o DIR       # write the packages elsewhere
+```
+
+The packages are build output (zip files) and are written outside the repository by default. Add each `.skill` file in Claude (the app offers a "Save skill" button, or use the Skills settings). For Claude Code, unpack them into `~/.claude/skills/` (`unzip <skill>.skill -d ~/.claude/skills/`) or copy the skill folders there, then start a new session.
+
+If you work in a cloud-synced folder such as OneDrive, `package.sh` stops when it finds duplicate "... 2" files or folders that the sync client created. Delete them as listed and run it again.
 
 ## Safety
 

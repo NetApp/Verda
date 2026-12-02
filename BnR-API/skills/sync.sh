@@ -23,7 +23,7 @@ esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src="$(cd "$here/.." && pwd)"
 
-# copy_item <skill> <path relative to BnR-API>: replace the copy inside the skill folder.
+# copy_item <skill> <path relative to BnR-API>: bring the copy inside the skill folder up to date.
 copy_item() {
   local skill=$1 rel=$2
   case "$skill" in ""|*/*|*..*) echo "ERROR: bad skill name '$skill'" >&2; exit 1 ;; esac
@@ -31,8 +31,14 @@ copy_item() {
   [ -e "$src/$rel" ] || { echo "ERROR: $rel does not exist in BnR-API" >&2; exit 1; }
   [ -d "$here/$skill" ] || { echo "ERROR: skill folder $skill does not exist" >&2; exit 1; }
   mkdir -p "$(dirname "$here/$skill/$rel")"
-  rm -rf "${here:?}/${skill:?}/${rel:?}"
-  cp -Rp "$src/$rel" "$here/$skill/$rel"
+  # Update in place instead of deleting and recreating: cloud-synced folders (OneDrive)
+  # turn a quick delete-and-copy into "... 2" conflict copies.
+  if [ -d "$src/$rel" ]; then
+    mkdir -p "$here/$skill/$rel"
+    rsync -a --delete --exclude .DS_Store "$src/$rel/" "$here/$skill/$rel/"
+  else
+    cmp -s "$src/$rel" "$here/$skill/$rel" 2>/dev/null || cp -p "$src/$rel" "$here/$skill/$rel"
+  fi
 }
 
 # Items every skill needs: shared helpers, authentication and account discovery.
