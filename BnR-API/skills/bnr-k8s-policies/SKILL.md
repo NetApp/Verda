@@ -9,7 +9,7 @@ description: Create, list and delete NetApp Backup and Recovery for Kubernetes p
 
 Bundled bash scripts in `06-protection-policies/scripts/`. The backup target (credential plus bucket or storage account) must already exist; if not, use `bnr-k8s-setup`. Applications are attached to policies with `bnr-k8s-protect`.
 
-Read `references/conventions.md` first (secrets, protocol, naming) and check `references/tested-status.md` for what is proven. Full option list: `06-protection-policies/README.md`.
+Read `references/conventions.md` first (secrets, protocol, naming; the agent ID is not the agent name) and check `references/tested-status.md` for what is proven. Full option list: `06-protection-policies/README.md`.
 
 Run from `06-protection-policies/scripts/`. Needs `ACCOUNT_ID`, `AGENT_ID`, `ACCESS_TOKEN` (renew with `bnr_renew_token` on 401).
 

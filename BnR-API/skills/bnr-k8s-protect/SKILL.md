@@ -9,7 +9,7 @@ description: Create and protect Kubernetes applications with NetApp Backup and R
 
 Bundled bash scripts in `07-create-app/scripts/`. Needs a cluster that is `connected` (`05-cluster-onboarding/scripts/list-clusters.sh`) and, to protect, an existing policy (`06-protection-policies/scripts/list-k8s-policies.sh`). If either is missing, use `bnr-k8s-setup` or `bnr-k8s-policies`.
 
-Read `references/conventions.md` first (secrets, protocol, naming) and check `references/tested-status.md`. Full details: `07-create-app/README.md`.
+Read `references/conventions.md` first (secrets, protocol, naming; the agent ID is not the agent name) and check `references/tested-status.md`. Full details: `07-create-app/README.md`.
 
 ## Workflow
 
