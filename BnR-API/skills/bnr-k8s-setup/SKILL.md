@@ -13,6 +13,18 @@ Read `references/conventions.md` first. It holds the rules for secrets, the look
 
 Folders mirror the BnR-API repository: each `NN-section/` has a `README.md` with full details and a `scripts/` folder. Run scripts from their own `scripts/` folder. Every script has `--help` and, where it changes something, `--dry-run`.
 
+## Scripts at a glance
+
+Use only these names; if a script you expect is not listed, check the folder before saying it exists.
+
+| Step | Scripts |
+| --- | --- |
+| 01 discovery | `discover.sh` |
+| 02 credentials | `create-s3-credential.sh` (ONTAP S3, S3-compatible, StorageGRID), `create-azure-credential.sh`, `create-aws-credential.sh` |
+| 03 canvas | `add-ontap-cluster-to-canvas.sh` |
+| 04 targets | `list-buckets.sh`, `create-aws-s3-bucket.sh`, `create-azure-storage-account.sh`, `create-ontap-s3-bucket.sh`, `create-s3-compatible-bucket.sh`, `create-storagegrid-bucket.sh` |
+| 05 cluster | `create-occm-credential.sh`, `list-clusters.sh` |
+
 ## Workflow
 
 Work in this order. Skip steps the user has already done (verify with the list calls).
@@ -22,7 +34,7 @@ Work in this order. Skip steps the user has already done (verify with the list c
 3. **Credential** (`02-credentials-and-targets/`). One script per provider: `create-s3-credential.sh` (ONTAP S3, S3-compatible), `create-azure-credential.sh`, `create-aws-credential.sh`. Each has `--list` to see existing credentials and `--dry-run`. Provider details in `ontap-s3.md`, `azure.md`, `aws-s3.md`, `s3-compatible.md`, `storagegrid.md`. Secrets come from environment variables, not flags. Deleting a credential has no API example: use the Console UI.
 4. **ONTAP on the canvas** (`03-add-ontap-to-canvas/`), only if an on-prem ONTAP system is needed (ONTAP S3 target or secondary system for disk-to-disk). Check the canvas first; a system already there cannot be added twice. Live add was not repeated, so lead with `--dry-run`.
 5. **Backup target** (`04-create-backup-target/scripts/`). `list-buckets.sh` first, then the matching script: `create-aws-s3-bucket.sh`, `create-azure-storage-account.sh` (has `--list-subscriptions`, `--list-resource-groups`), `create-ontap-s3-bucket.sh` (the call creates the bucket on the ONTAP S3 server), `create-s3-compatible-bucket.sh`, `create-storagegrid-bucket.sh` (untested). AWS bucket names must start with `netapp-backup-` and have at most 63 characters; the script enforces it. Use `--wait` to poll until the target appears. Object lock and KMS options are untested.
-6. **Cluster onboarding** (`05-cluster-onboarding/`). `list-clusters.sh` shows clusters and their state. `create-occm-credential.sh` creates the credential, then Trident Protect is installed with `helm` (steps in the README) and the cluster should reach `connected` (about 2 minutes). If the install fails with "Apply failed with N conflicts", a leftover webhook configuration from an earlier installation is the cause; the README has the `kubectl delete validatingwebhookconfiguration` fix. Confirm before deleting it.
+6. **Cluster onboarding** (`05-cluster-onboarding/`). `list-clusters.sh` shows clusters and their state. `create-occm-credential.sh` creates the credential (it prints `export` lines on stdout and messages on stderr, so use `eval "$(./create-occm-credential.sh <name>)"` and never add `2>&1`, which would feed the messages to `eval`; the client secret is shown once, keep it in the variable and never print it), then Trident Protect is installed with `helm` (steps in the README) and the cluster should reach `connected` (about 2 minutes). The chart version tested most recently is `100.2611.0-console`; `100.2610.1-console` was tested before. If the install fails with "Apply failed with N conflicts", a leftover webhook configuration from an earlier installation is the cause; the README has the `kubectl delete validatingwebhookconfiguration` fix. Confirm before deleting it.
 
 ## Guardrails
 

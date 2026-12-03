@@ -1,6 +1,6 @@
 # What has been tested
 
-Status as of 2026-11-18, from live tests against a NetApp Console account with an OpenShift cluster (`pu-ocp1`), Trident Protect `100.2610.1-console`, an ONTAP S3 server, an Azure storage account and an AWS account. "Live" means run against the real Console API. The section READMEs hold the details and dates.
+Status as of 2026-12-02, from live tests against a NetApp Console account with an OpenShift cluster (`pu-ocp1`), Trident Protect `100.2610.1-console`, an ONTAP S3 server, an Azure storage account and an AWS account. "Live" means run against the real Console API. The section READMEs hold the details and dates.
 
 Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test result changes.
 
@@ -23,7 +23,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | Bucket: S3-compatible | Live (2026-10-28, not retested) |
 | Bucket: StorageGRID | Untested |
 | Object lock (any provider), customer-managed KMS keys | Untested |
-| OCCM credential, Trident Protect install, cluster `connected` | Live (2026-11-16). Install can fail on a leftover webhook configuration (see section 05 README) |
+| OCCM credential, Trident Protect install, cluster `connected` | Live (2026-11-16 with chart `100.2610.1-console`, 2026-12-02 with `100.2611.0-console`). Install can fail on a leftover webhook configuration (see section 05 README) |
 
 ## Policies (skill `bnr-k8s-policies`)
 
@@ -44,7 +44,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 
 | Area | Status |
 | --- | --- |
-| Create and protect in one run (`create-app-API.sh`) | Live (Azure and AWS policies, 2026-11-16 and 2026-11-17) |
+| Create and protect in one run (`create-app-API.sh`) | Live (Azure and AWS policies, 2026-11-16 and 2026-11-17; S3-compatible 3-2-1 fan-out, 2026-11-18 and 2026-12-02 through the skills) |
 | Create without a policy, protect later by POST `/protect` | Live (2026-11-16) |
 | Annotations `protection-command` (`protect`, `unprotect`) and `protection-policy-name` on an API-created app | Live (2026-11-16) |
 | Create app with the Trident protect CLI and annotations | Tested in a NetApp Community post (March 2026) |

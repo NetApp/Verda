@@ -155,3 +155,5 @@ Or use [`list-clusters.sh`](scripts/list-clusters.sh), also from the `scripts/` 
 A newly onboarded cluster should report the state `connected` shortly after the Helm install finishes.
 
 Tested 2026-11-16 with Trident Protect `100.2610.1-console`: OCCM credential created with the script, Helm install took about 2 minutes, and `list-clusters.sh` then reported the cluster as `connected`.
+
+Retested 2026-12-02 through the `bnr-k8s-setup` skill (Claude Code) with chart version `100.2611.0-console` on a cluster that had a leftover webhook configuration: after deleting it, the Helm install completed cleanly, the connector and controller pods were `Running` and the cluster reported `connected` about 15 seconds after the install.
