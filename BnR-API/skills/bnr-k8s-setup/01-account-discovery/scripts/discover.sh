@@ -18,6 +18,8 @@
 # Requires: ACCESS_TOKEN (see 00-authentication); CONSOLE_API defaults to
 # https://cloudmanager.cloud.netapp.com. Aliases: BEARER_TOKEN, API_HOST.
 # AGENT_ID is optional; if set, it is marked with * in the agent list.
+# Agents are shown as "name (agentId)". The names come from GET /agents-mgmt/list-connectors/<account>;
+# if that call fails, the agent IDs are shown without names.
 # The agent IP (AGENT_IP) cannot be discovered through the API.
 set -euo pipefail
 # shellcheck source=../../lib/bnr-common.sh
@@ -91,14 +93,27 @@ fi
 
 # ---- workspaces and agents ----
 workspaces=$(tenancy_get "/tenancy/account/${account_id}/workspace")
+
+# Agent names: {agentId: name}. Best effort; without it the agents are shown by ID only.
+agent_names='{}'
+if names_body=$(curl -sS --fail-with-body "${CONSOLE_API}/agents-mgmt/list-connectors/${account_id}" \
+    -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Accept: application/json" 2>/dev/null) \
+  && agent_names=$(jq -c '[(.occms // [])[] | .agent | select(.agentId != null) | {key: .agentId, value: (.name // "")}] | from_entries' <<<"${names_body}" 2>/dev/null); then
+  :
+else
+  agent_names='{}'
+  say ""
+  say "NOTE: could not look up the agent names; agents are shown by ID only."
+fi
 say ""
 say "Workspaces (projects) of ${account_id}:"
-jq -r --arg ws "${workspace_sel}" --arg agent "${AGENT_ID:-}" '
-  (["  NAME", "WORKSPACE_ID", "ASSOCIATED AGENTS (* = AGENT_ID)"] | @tsv),
+jq -r --arg ws "${workspace_sel}" --arg agent "${AGENT_ID:-}" --argjson names "${agent_names}" '
+  def agentlabel: if ($names[.] // "") != "" then "\($names[.]) (\(.))" else . end;
+  (["  NAME", "WORKSPACE_ID", "ASSOCIATED AGENTS: name (agent ID), * = AGENT_ID"] | @tsv),
   (.[] | [ (if .workspacePublicId == $ws or .workspaceName == $ws then "* " else "  " end) + .workspaceName,
            .workspacePublicId,
            (if (.associatedAgents | length) == 0 then "(none)"
-            else (.associatedAgents | map(if . == $agent then . + " *" else . end) | join(", ")) end) ]
+            else (.associatedAgents | map(agentlabel + (if . == $agent then " *" else "" end)) | join(", ")) end) ]
          | @tsv)' <<<"${workspaces}" | show
 
 if [ -n "${AGENT_ID:-}" ]; then

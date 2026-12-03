@@ -1,6 +1,6 @@
 # What has been tested
 
-Status as of 2026-12-02, from live tests against a NetApp Console account with an OpenShift cluster (`pu-ocp1`), Trident Protect `100.2610.1-console`, an ONTAP S3 server, an Azure storage account and an AWS account. "Live" means run against the real Console API. The section READMEs hold the details and dates.
+Status as of 2026-12-03, from live tests against a NetApp Console account with an OpenShift cluster (`pu-ocp1`), Trident Protect `100.2610.1-console`, an ONTAP S3 server, an Azure storage account and an AWS account. "Live" means run against the real Console API. The section READMEs hold the details and dates.
 
 Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test result changes.
 
@@ -9,7 +9,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | Area | Status |
 | --- | --- |
 | Refresh token to access token, `bnr_renew_token` | Live |
-| Account discovery (`discover.sh`) | Live. Accounts with non-UUID IDs (`account-xxxx`) untested for Backup and Recovery |
+| Account discovery (`discover.sh`) | Live. Agent names (`list-connectors`): live 2026-12-03. Accounts with non-UUID IDs (`account-xxxx`) untested for Backup and Recovery |
 | Credential: ONTAP S3 | Live (`create-s3-credential.sh`, returns a job ID) |
 | Credential: Azure | Live (2026-11-11) |
 | Credential: AWS | Live (2026-11-17, HTTP 200, no job ID). `--wait` not run |

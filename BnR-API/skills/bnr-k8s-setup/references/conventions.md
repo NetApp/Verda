@@ -32,7 +32,7 @@ The scripts are bash with `curl` and `jq`. They call the NetApp Console API (`ht
 
 Never guess an ID. If the user has several accounts, workspaces or agents, list them (`01-account-discovery/scripts/discover.sh`) and ask which one. A workspace can have several agents.
 
-**Agent ID is not the agent name.** The scripts and the API only know the agent ID (a string such as `SmUl9...clients`, shown in the Console under Administration, Agents, as "Agent ID"). The name in the Console UI (for example `pu-agent-...`) is a different value that the scripts cannot look up yet. Always call the ID an "agent ID", never a name. When you mention an agent to the user, give the ID and, once the user has told you the name, show `name (ID)`. If several agents exist, ask the user which one by the name they know from the Console and match it to the ID with them. Never guess the match. Account IDs such as `account-xxxxxxxx` (not a UUID) are untested for Backup and Recovery; warn the user.
+**Agent ID is not the agent name.** The API works with the agent ID (a string such as `SmUl9...clients`, shown in the Console under Administration, Agents, as "Agent ID"). The name in the Console UI (for example `pu-agent-...`) is a different value. `discover.sh` lists agents as `name (agent ID)` (names from `GET /agents-mgmt/list-connectors/<account>`; tested live 2026-12-03, and it falls back to IDs if the call fails). Always call the ID an "agent ID", never a name, and when you mention an agent to the user give `name (ID)`. If several agents exist, ask the user which one by the name they know from the Console and match it to the ID. If the name is missing, ask the user which agent it is. Never guess the match.
 
 ## Protocol for anything that creates, changes or deletes
 
