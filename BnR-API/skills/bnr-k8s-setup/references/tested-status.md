@@ -1,6 +1,6 @@
 # What has been tested
 
-Status as of 2026-12-03, from live tests against a NetApp Console account with an OpenShift cluster (`pu-ocp1`), Trident Protect `100.2610.1-console`, an ONTAP S3 server, an Azure storage account and an AWS account. "Live" means run against the real Console API. The section READMEs hold the details and dates.
+Status as of 2026-12-04, from live tests against a NetApp Console account with an OpenShift cluster (`pu-ocp1`), Trident Protect `100.2610.1-console`, an ONTAP S3 server, an Azure storage account and an AWS account. "Live" means run against the real Console API. The section READMEs hold the details and dates.
 
 Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test result changes.
 
@@ -36,7 +36,8 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | S3-compatible: 3-2-1-fanout | Live (2026-11-18, OVH bucket): policy created, app protected, first backup, replication and object copy completed |
 | S3-compatible: local-snapshot, disk-to-object, disk-to-disk | Dry-run only (same provider block as the fan-out) |
 | Weekly and monthly schedules, `--secondary-target`, `--partial-backup` | Untested |
-| Listing policies (`list-k8s-policies.sh`) | Mocked API only; the underlying call is live-tested |
+| Listing policies (`list-k8s-policies.sh`) | Mocked API only; the underlying call is live-tested. The object target and secondary system columns: mocked only |
+| AWS disk-to-object with a bucket in `eu-central-1`, chart `100.2611.0-console` | Failed 2026-12-03/04: AppVault used the global S3 endpoint and no backup started. Cause open (see section 06 README). Worked 2026-11-17 with chart `100.2610.1-console` |
 | Deleting a policy that no application uses (`delete-k8s-policy.sh`) | Live (2026-11-17, HTTP 204) |
 | Deleting a policy that is still assigned to an application | Untested; delete or unprotect the applications first |
 
@@ -48,6 +49,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | Create without a policy, protect later by POST `/protect` | Live (2026-11-16) |
 | Annotations `protection-command` (`protect`, `unprotect`) and `protection-policy-name` on an API-created app | Live (2026-11-16) |
 | Create app with the Trident protect CLI and annotations | Tested in a NetApp Community post (March 2026) |
+| List applications (`list-k8s-apps.sh`) | Mocked API only; the underlying GET on `.../workloads/k8s/apps` returned the application list in a live session |
 | Verify first backup via CR annotations (`Protected`, `Failed`) | Live (2026-11-17) |
 | On-demand backup with `tridentctl-protect create backup ... --data-mover CBS` | Live (2026-11-17) |
 | Unprotect and delete an application in the Console | Observed (2026-11-17): delete is disabled while protected; deleting removes snapshots, backups and bucket objects |

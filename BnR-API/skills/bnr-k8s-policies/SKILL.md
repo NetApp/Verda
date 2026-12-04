@@ -28,7 +28,7 @@ Run from `06-protection-policies/scripts/`. Needs `ACCOUNT_ID`, `AGENT_ID`, `ACC
 6. **Confirm, then create** without `--dry-run`. Report the returned `policyId`.
 7. **Verify**: `./list-k8s-policies.sh` shows the new policy.
 
-Schedule and retention flags: `--hourly-every/--hourly-retention`, `--daily-at/--daily-retention`, `--weekly` (+ `--weekly-day/-at/-retention`), `--monthly` (+ `--monthly-day/-at/-retention`), `--secondary-<period>-retention`, `--object-<period>-retention`, `--replica-<period>-retention`, `--retry-count`, `--retry-after`, `--partial-backup`. Weekly, monthly, `--secondary-target` and `--partial-backup` are untested live: say so and dry-run first. StorageGRID and S3-compatible policies are untested.
+Schedule and retention flags: `--hourly-every/--hourly-retention`, `--daily-at/--daily-retention`, `--weekly` (+ `--weekly-day/-at/-retention`), `--monthly` (+ `--monthly-day/-at/-retention`), `--secondary-<period>-retention`, `--object-<period>-retention`, `--replica-<period>-retention`, `--retry-count`, `--retry-after`, `--partial-backup`. Weekly, monthly, `--secondary-target` and `--partial-backup` are untested live: say so and dry-run first. StorageGRID and S3-compatible policies are untested. For AWS, a first backup with a bucket in `eu-central-1` failed on a new cluster (AppVault used the global S3 endpoint, cause open); if the user reports an AWS backup that never starts, check the AppVault with kubectl and point to `references/tested-status.md`.
 
 ## Deleting
 

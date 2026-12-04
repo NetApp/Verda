@@ -76,7 +76,7 @@ The API response is saved to `RESPONSE_FILE` (default: a new private temporary f
 
 ## Verify
 
-Check in the Console, under Backup and Recovery for Kubernetes, that the application is listed with its policy.
+Check in the Console, under Backup and Recovery for Kubernetes, that the application is listed with its policy, or list the applications with [`scripts/list-k8s-apps.sh`](scripts/list-k8s-apps.sh): one line per application with name, cluster, namespaces, state, protection state, health and policy name (`--json` for the raw objects). It is read-only and wraps `GET .../v1/workloads/k8s/apps`; tested with a mocked API only.
 
 ## Check that the first backup succeeded
 

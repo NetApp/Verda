@@ -76,7 +76,7 @@ export SECONDARY_TARGET="<system> | <svm> | <aggregate>"
 | ------ | ------- |
 | [`create-k8s-policy.sh`](scripts/create-k8s-policy.sh) | Wrapper: picks the right script for target and type, validates options |
 | `<target>-<n>-<type>.sh` | One script per target and policy type, usable on its own with `--policy-name` |
-| [`list-k8s-policies.sh`](scripts/list-k8s-policies.sh) | List the policies (policyId, name, type); `--json` for the raw objects. Read-only; wraps the call in "Verify" below, tested with a mocked API only |
+| [`list-k8s-policies.sh`](scripts/list-k8s-policies.sh) | List the policies (policyId, name, type, object target as `provider:bucket`, secondary system); `--json` for the raw objects. Read-only; wraps the call in "Verify" below, tested with a mocked API only |
 | [`delete-k8s-policy.sh`](scripts/delete-k8s-policy.sh) | Delete a policy by its `policyId`; asks for confirmation unless `--yes` is given; `--dry-run` previews |
 
 Each script documents its variables in its header and stops with a list of any that are missing.
@@ -121,3 +121,5 @@ AWS S3 (all four policy types) was retested live on 2026-11-17 against a bucket 
 Request bodies for all combinations were compared with the payloads the Console UI sends. Weekly and monthly schedules, `--secondary-target` and `--partial-backup` are untested against a live system.
 
 The `s3-compatible` scripts were written from the request body the Console UI sent for a 3-2-1 fan-out policy (provider `generic-s3`, bucket and server address only, no credential ID). `--dry-run` bodies were checked against it. Live test 2026-11-18 with an OVH Object Storage bucket (`s3.rbx.io.cloud.ovh.net`): `3-2-1-fanout` returned a `policyId` and the response contained the same `generic-s3` blocks (the API added `connectorID`). The other three types use the same provider block but were not run live. A first backup with this policy then completed (snapshot, replication to the secondary ONTAP system and the copy to the OVH bucket; app `Protected`, about 8 minutes for a small namespace).
+
+**AWS, observed 2026-12-03/04 (open):** with chart `100.2611.0-console` on a new cluster, an application protected with an AWS `disk-to-object` policy for a bucket in `eu-central-1` never started a backup. The AppVault the Console created for the bucket used the global endpoint `s3.amazonaws.com` without a region, and the controller log repeated "The bucket you are attempting to access must be addressed using the specified endpoint". The policy scripts send only the AWS account ID and the bucket name. The cause (script payload, Console or Trident Protect) is not yet determined; an AWS backup with chart `100.2610.1-console` and a bucket created with `--region eu-central-1` worked on 2026-11-17.

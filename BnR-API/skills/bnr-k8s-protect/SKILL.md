@@ -13,7 +13,7 @@ Read `references/conventions.md` first (secrets, protocol, naming; the agent ID 
 
 ## Workflow
 
-1. **Look up**: `list-clusters.sh` (cluster ID and state) and `list-k8s-policies.sh` (policy name). Never guess the cluster, namespace or policy; ask.
+1. **Look up**: `list-clusters.sh` (cluster ID and state), `list-k8s-policies.sh` (policy name) and `07-create-app/scripts/list-k8s-apps.sh` (existing applications and their policies; use it instead of calling the API by hand). Never guess the cluster, namespace or policy; ask.
 2. **Create**: `./create-app-API.sh --help`, then run with `--dry-run` first. `--policy-name` is optional: with it the application is created and protected in one run; without it the application is only registered and the script prints ways to protect it later. `--site-prefix` and `--policy-file` need `--policy-name` and are untested, as are label selectors and VM applications.
 3. **Confirm, then run** for real. The API accepts the request before backups exist.
 4. **Protect later** (if created without a policy), three ways: in the Console; POST to the application's `/protect` URL (printed by the script, tested live); or annotate the Application CR on the cluster:

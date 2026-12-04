@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # List the Backup and Recovery for Kubernetes protection policies of the account.
-# Usage:  ./list-k8s-policies.sh            policyId, name and type, one policy per line
+# Usage:  ./list-k8s-policies.sh            policyId, name, type, object target and secondary
+#                                           system, one policy per line (- if the policy has none)
 #         ./list-k8s-policies.sh --json     the raw policy objects
 #         ./list-k8s-policies.sh -h|--help  show this help
 # Read-only. Run it before creating a policy (name already taken?) and before
@@ -42,5 +43,10 @@ if $as_json; then
 else
   printf '%s\n' "$body" | jq -r '
     (if type == "array" then . else (.items // []) end)
-    | if length == 0 then "(no policies)" else .[] | [.policyId, .policyName, .backupArchitectureType] | @tsv end'
+    | if length == 0 then "(no policies)" else .[] | ((.diskToObjectStorage.objectStoreSettings // .localSnapshot.objectStoreSettings // {}) as $o
+          | [ .policyId, .policyName, .backupArchitectureType,
+              (if ($o.provider // "") == "" then "-" else
+                 $o.provider + ":" + ($o.awsProvider.bucketName // $o.ontapS3Provider.bucketName // $o.sgwsProvider.bucketName
+                   // $o.genericS3Provider.bucketName // $o.azureProvider.storageAccount // "?") end),
+              ((.secondarySettings.backupTargets // [])[0].systemName // "-") ] | @tsv) end'
 fi
