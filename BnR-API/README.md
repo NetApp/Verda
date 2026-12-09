@@ -6,6 +6,8 @@ Community examples for automating NetApp Backup and Recovery operations through 
 
 > **Experimental AI skills:** [`skills/`](skills/README.md) packages these scripts as three Claude skills (`bnr-k8s-setup`, `bnr-k8s-policies`, `bnr-k8s-protect`). The skills are **experimental**: they run scripts that create and delete real cloud resources, so use a test account or non-production resources first. The scripts and READMEs in the numbered sections remain the source of truth; the skills contain generated copies.
 
+> **NetApp Console local:** The scripts and skills have **not been tested with NetApp Console local** (private mode) yet. Using them there might require changes, for example to the API endpoint, the authentication flow or the available API calls.
+
 ## Prerequisites
 
 - A NetApp Console account with a deployed Console agent

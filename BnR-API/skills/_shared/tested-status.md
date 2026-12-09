@@ -37,7 +37,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | S3-compatible: local-snapshot, disk-to-object, disk-to-disk | Dry-run only (same provider block as the fan-out) |
 | Weekly and monthly schedules, `--secondary-target`, `--partial-backup` | Untested |
 | Listing policies (`list-k8s-policies.sh`) | Mocked API only; the underlying call is live-tested. The object target and secondary system columns: mocked only |
-| AWS disk-to-object with a bucket in `eu-central-1`, chart `100.2611.0-console` | Failed 2026-12-03/04: AppVault used the global S3 endpoint and no backup started. Cause open (see section 06 README). Worked 2026-11-17 with chart `100.2610.1-console` |
+| AWS disk-to-object with a bucket in `eu-central-1`, chart `100.2611.0-console` | Failed 2026-12-03/04: AppVault used the global S3 endpoint and no backup started. Cause open; related ticket ASTRACTL-38714 (the UI lists no AWS backup targets for policies). See section 06 README. Worked 2026-11-17 with chart `100.2610.1-console` |
 | Deleting a policy that no application uses (`delete-k8s-policy.sh`) | Live (2026-11-17, HTTP 204) |
 | Deleting a policy that is still assigned to an application | Untested; delete or unprotect the applications first |
 
