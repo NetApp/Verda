@@ -2,6 +2,8 @@
 
 With the credentials of an AWS IAM user that has the [required permissions](https://docs.netapp.com/us-en/data-services-backup-recovery/br-start-setup.html#set-up-s3-permissions), you can define AWS S3 buckets as backup destinations.
 
+**IAM permissions.** A policy that only lists the bucket names can fail in ways that are hard to read: `s3:ListAllMyBuckets` needs `"Resource": "*"`, creating a bucket from the Console also needs `ec2:DescribeRegions` and `s3:CreateBucket`, and a denied S3 call usually shows up as a generic backup error on the cluster, not as a permission error (the real denial is in `cloudmanager_cbs.log` on the agent). See "AWS IAM permissions" in [`06-protection-policies/README.md`](../06-protection-policies/README.md) for the permissions that worked in the live test of 2026-12-09.
+
 ## Required variables
 
 ```bash
