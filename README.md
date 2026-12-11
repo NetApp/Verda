@@ -15,6 +15,8 @@ User contributions are welcome! See the [Contribution Guide](#contribution-guide
 | **Post-restore hooks** | [`URL-Rewrite/`](URL-Rewrite), [`Post-restore-scale/`](Post-restore-scale) | Adjust an application after a restore or clone |
 | **Backup and Recovery API automation** | [`BnR-API/`](BnR-API/README.md) | Example `curl`/`jq` commands and scripts to automate NetApp Backup and Recovery through the NetApp Console API, including protection policy creation and deletion |
 | **AI skills for Backup and Recovery (experimental)** | [`BnR-API/skills/`](BnR-API/skills/README.md) | Three Claude skills that drive the BnR-API scripts: setup, protection policies, and protecting applications. **Experimental** |
+| **Trident Protect automation** | [`Trident-Protect/`](Trident-Protect/README.md) | Recipes and helper scripts around the `tridentctl-protect` CLI to create AppVaults, applications, snapshots, backups, schedules, restores and execution hooks. **Experimental, not yet tested on a live cluster** |
+| **AI skills for Trident Protect (experimental)** | [`Trident-Protect/skills/`](Trident-Protect/skills/README.md) | Four Claude skills that drive the Trident-Protect scripts: setup, backup, restore and hooks. **Experimental** |
 
 ## Backup and Recovery API automation
 
@@ -33,6 +35,24 @@ The [`BnR-API`](BnR-API/README.md) folder collects example commands to automate 
 > **Experimental.** The skills in [`BnR-API/skills`](BnR-API/skills/README.md) are still experimental. They let Claude run the scripts above for you and create or delete real cloud resources. Use a test account or non-production resources first and review every dry run.
 
 Three skills cover the workflow: `bnr-k8s-setup` (authentication, credentials, backup targets, cluster onboarding), `bnr-k8s-policies` (protection policies) and `bnr-k8s-protect` (create, protect and verify applications). See the [skills README](BnR-API/skills/README.md) for layout, installation and maintenance.
+
+## Trident Protect automation
+
+The [`Trident-Protect`](Trident-Protect/README.md) folder collects recipes and a few helper scripts that manage Trident Protect with the **latest `tridentctl-protect` CLI** (required), `kubectl` and `jq`. Every create is previewed with the CLI's `--dry-run --output yaml` before it runs.
+
+- [Prerequisites](Trident-Protect/00-prerequisites/README.md): read-only check of the cluster, CRDs and controller
+- [AppVaults](Trident-Protect/01-appvaults/README.md): AWS S3, Azure, GCP, ONTAP S3, StorageGRID and generic S3 buckets
+- [Applications](Trident-Protect/02-applications/README.md): single and multi-namespace applications, label selectors, cluster-scoped resources and resource filters
+- [Snapshots and backups](Trident-Protect/03-snapshots-backups/README.md): on-demand, incremental or full
+- [Schedules](Trident-Protect/04-schedules/README.md): hourly, daily, weekly, monthly and custom, with retention
+- [Restores](Trident-Protect/05-restore/README.md): full and partial restores from snapshots and backups, to a new namespace or in place
+- [Execution hooks](Trident-Protect/06-execution-hooks/README.md): create, enable, test and run hooks
+
+### AI skills (experimental)
+
+> **Experimental.** The skills in [`Trident-Protect/skills`](Trident-Protect/skills/README.md) have not been tested against a live cluster. They create, restore over and delete real Kubernetes resources. Use a test cluster first and review every dry run. [`tested-status.md`](Trident-Protect/skills/_shared/tested-status.md) lists what is verified and what is not.
+
+Four skills cover the workflow: `trident-protect-setup` (prerequisites, AppVaults, applications), `trident-protect-backup` (snapshots, backups, schedules), `trident-protect-restore` (all restore types) and `trident-protect-hooks` (execution hooks). Packages are built with `Trident-Protect/skills/package.sh` into `skill-packages/`.
 
 ## Protecting applications with execution hooks
 

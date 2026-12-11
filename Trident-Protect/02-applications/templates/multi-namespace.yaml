@@ -1,0 +1,11 @@
+# One application spanning three namespaces. The Application CR lives in one of them (here: shop).
+apiVersion: protect.trident.netapp.io/v1
+kind: Application
+metadata:
+  name: shop
+  namespace: shop
+spec:
+  includedNamespaces:
+    - namespace: shop
+    - namespace: shop-db
+    - namespace: shop-queue

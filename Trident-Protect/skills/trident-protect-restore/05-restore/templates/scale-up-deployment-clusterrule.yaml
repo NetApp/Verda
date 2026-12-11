@@ -1,0 +1,17 @@
+# ResourceTransformationClusterRule (cluster-scoped, no namespace needed).
+# Use: --transformationsClusterRuleRef scale-up-deployment-to-two
+# For cross-cluster restores it must exist on the TARGET cluster.
+apiVersion: protect.trident.netapp.io/v1
+kind: ResourceTransformationClusterRule
+metadata:
+  name: scale-up-deployment-to-two
+spec:
+  transformations:
+  - resource:
+      group: apps
+      version: v1
+      kind: Deployment
+    operations:
+    - op: replace
+      path: /spec/replicas
+      value: 2

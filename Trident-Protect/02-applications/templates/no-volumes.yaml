@@ -1,0 +1,20 @@
+# The application without its volumes: no PVCs, PVs or VolumeSnapshotClasses, so snapshots and
+# backups skip the data. Restoring it gives pods that stay Pending (no PVC). A second
+# Application over the same namespace is fine.
+apiVersion: protect.trident.netapp.io/v1
+kind: Application
+metadata:
+  name: shop-no-volumes
+  namespace: shop
+spec:
+  includedNamespaces:
+    - namespace: shop
+  resourceFilter:
+    resourceSelectionCriteria: Exclude
+    resourceMatchers:
+      - kind: PersistentVolumeClaim
+        version: v1
+      - kind: PersistentVolume
+        version: v1
+      - kind: VolumeSnapshotClass
+        version: v1

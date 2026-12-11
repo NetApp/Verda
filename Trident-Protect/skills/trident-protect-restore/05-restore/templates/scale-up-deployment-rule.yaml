@@ -1,0 +1,21 @@
+# ResourceTransformationRule (namespaced). Must exist in the DESTINATION namespace
+# of the restore (create the namespace first: kubectl create ns <dest>).
+# A rule in the source namespace left the restore stuck in Running (26.06 demo).
+# Use: tridentctl-protect create snapshotrestore ... --transformationsRuleRef scale-up-deployment-to-two -n <dest>
+# Note: "value" must have the right type (2 = integer), "kind" is case-sensitive.
+apiVersion: protect.trident.netapp.io/v1
+kind: ResourceTransformationRule
+metadata:
+  name: scale-up-deployment-to-two
+  # namespace: <destination namespace>   (pass with kubectl -n)
+spec:
+  transformations:
+  - resource:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: alpine          # optional; omit to match all Deployments
+    operations:
+    - op: replace
+      path: /spec/replicas
+      value: 2

@@ -1,0 +1,20 @@
+# Everything in the namespace except objects labelled backup=no, with a standard Kubernetes
+# label selector (matchExpressions). This is the working way to exclude by label: in Trident
+# Protect 25.06 a resourceFilter with resourceSelectionCriteria Exclude and a labelSelectors
+# matcher excluded ALL PVCs (ASTRACTL-36521, since fixed). The CLI's --namespaces takes only key=value
+# selectors, so matchExpressions need this YAML.
+# Check what ended up in the backup before relying on it (see 02-applications/README.md).
+apiVersion: protect.trident.netapp.io/v1
+kind: Application
+metadata:
+  name: shop-selective
+  namespace: shop
+spec:
+  includedNamespaces:
+    - namespace: shop
+      labelSelector:
+        matchExpressions:
+          - key: backup
+            operator: NotIn
+            values: ["no"]
+  resourceFilter: {}

@@ -1,0 +1,25 @@
+# Two applications in the same namespace, told apart by labels. Each gets its own
+# snapshots, backups and schedules. Create each Application in the namespace.
+apiVersion: protect.trident.netapp.io/v1
+kind: Application
+metadata:
+  name: shop-frontend
+  namespace: shop
+spec:
+  includedNamespaces:
+    - namespace: shop
+      labelSelector:
+        matchLabels:
+          tier: frontend
+---
+apiVersion: protect.trident.netapp.io/v1
+kind: Application
+metadata:
+  name: shop-database
+  namespace: shop
+spec:
+  includedNamespaces:
+    - namespace: shop
+      labelSelector:
+        matchLabels:
+          tier: database

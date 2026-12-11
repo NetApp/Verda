@@ -1,0 +1,22 @@
+# Only the volumes. Before Trident Protect 26.10 PersistentVolume and VolumeSnapshotClass must
+# be included as well, otherwise snapshots and backups of a PVC-only application are
+# incomplete (PV and VolumeSnapshotClass missing). From 26.10 on the PersistentVolumeClaim
+# matcher alone is enough (fixed in ASTRACTL-36894); the extra matchers do no harm.
+# Tested on one cluster with backup and restore on the same cluster only (demo run).
+apiVersion: protect.trident.netapp.io/v1
+kind: Application
+metadata:
+  name: shop-volumes
+  namespace: shop
+spec:
+  includedNamespaces:
+    - namespace: shop
+  resourceFilter:
+    resourceSelectionCriteria: Include
+    resourceMatchers:
+      - kind: PersistentVolumeClaim
+        version: v1
+      - kind: PersistentVolume
+        version: v1
+      - kind: VolumeSnapshotClass
+        version: v1

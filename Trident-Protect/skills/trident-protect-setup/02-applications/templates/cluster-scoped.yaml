@@ -1,0 +1,20 @@
+# Namespaces plus cluster-scoped resources picked by label.
+apiVersion: protect.trident.netapp.io/v1
+kind: Application
+metadata:
+  name: shop
+  namespace: shop
+spec:
+  includedNamespaces:
+    - namespace: shop
+      labelSelector:
+        matchLabels:
+          app: shop
+  includedClusterScopedResources:
+    - groupVersionKind:
+        group: rbac.authorization.k8s.io
+        kind: ClusterRole
+        version: v1
+      labelSelector:
+        matchLabels:
+          app: shop
