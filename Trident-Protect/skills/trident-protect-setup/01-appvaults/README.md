@@ -36,6 +36,6 @@ tridentctl-protect get appvault
 
 Optional: `--prefix PATH` (path inside the bucket; deleting backups failed with a prefix on older releases, ASTRACTL-34164, now fixed: test a backup deletion once on your release), `--vault-password-secret-ref SECRET` (Secret with `VAULT_PASSWORD`; create it with `create-appvault-secret.sh --vault-password-secret SECRET`). **Keep that password**: without it backups cannot be restored after the cluster is lost.
 
-Contents: `tridentctl-protect get appvaultcontent VAULT --app APP --show-resources all --show-paths` (backups and snapshots with their archive paths; `--cluster`, `--desc`, `--show-uuids`). Delete: `tp-run.sh -- delete appvault NAME` (does not delete the Secret or the bucket data; check what still references it first).
+Contents: `tridentctl-protect get appvaultcontent VAULT --app APP --show-resources all --show-paths` (backups and snapshots with their archive paths; `--cluster NAME` (filter by the cluster the backup came from; the flag needs a value), `--desc`, `--show-uuids`). Delete: `tp-run.sh -- delete appvault NAME` (does not delete the Secret or the bucket data; check what still references it first).
 
 For S3 providers the keys can come from an AWS shared credentials profile instead of the environment: `create-appvault-secret.sh --name SECRET --kind s3 --aws-profile PROFILE` (reads `~/.aws/credentials` or `$AWS_SHARED_CREDENTIALS_FILE` locally, never prints the values).

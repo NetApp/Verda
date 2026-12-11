@@ -19,7 +19,7 @@ tridentctl-protect get <kind> [name] [-n NS] [-A] [-o table|yaml|json] [--show-f
 tridentctl-protect delete <kind> <name> [-n NS] [--dry-run] [--wait] [--timeout 15m] [--all] [--remove-finalizers]
 ```
 
-`--remove-finalizers` forces deletion and is not recommended: never use it unless the user asks. `--all` deletes every object of that kind in the namespace: never use it unless the user asks. `get appvaultcontent [appvault-name] [--app APP] [--cluster C] [--show-resources backup|snapshot|all (default backup)] [--show-paths] [--show-uuids] [--desc] [-n trident-protect] [-o table|yaml|json]` lists what is stored in an AppVault, with `--show-paths` the archive paths for restores.
+`--remove-finalizers` forces deletion and is not recommended: never use it unless the user asks. `--all` deletes every object of that kind in the namespace: never use it unless the user asks. `get appvaultcontent [appvault-name] [--app APP] [--cluster SOURCE_CLUSTER_NAME] [--show-resources backup|snapshot|all (default backup)] [--show-paths] [--show-uuids] [--desc] [-n trident-protect] [-o table|yaml|json]` lists what is stored in an AppVault, with `--show-paths` the archive paths for restores.
 
 ## AppVault
 
