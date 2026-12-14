@@ -1,0 +1,125 @@
+# Test application for labels and several namespaces (not for production).
+# Two namespaces; objects carry app=/tier= labels, plain-config has none.
+# Replace IMAGE_PLACEHOLDER with an image that has sh (for example the image of an existing test pod) and adjust storageClassName.
+#   IMG=$(kubectl -n pu-alpine get deploy alpine -o jsonpath='{.spec.template.spec.containers[0].image}')
+#   sed "s|IMAGE_PLACEHOLDER|$IMG|" test-app-labels-multi-ns.yaml | kubectl apply --dry-run=server -f -
+apiVersion: v1
+kind: Namespace
+metadata: {name: pu-ml-a}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: pu-ml-b}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: webdata
+  namespace: pu-ml-a
+  labels: {app: web, tier: front}
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ontap-rtp-a800-nas
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: pu-ml-a
+  labels: {app: web, tier: front}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web, tier: front}
+    spec:
+      containers:
+      - name: main
+        image: IMAGE_PLACEHOLDER
+        command: ["sh", "-c", "echo pu-ml-a/web > /data/id.txt; sleep infinity"]
+        volumeMounts:
+        - {name: data, mountPath: /data}
+      volumes:
+      - name: data
+        persistentVolumeClaim: {claimName: webdata}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dbdata
+  namespace: pu-ml-a
+  labels: {app: db, tier: back}
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ontap-rtp-a800-nas
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: pu-ml-a
+  labels: {app: db, tier: back}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db, tier: back}
+    spec:
+      containers:
+      - name: main
+        image: IMAGE_PLACEHOLDER
+        command: ["sh", "-c", "echo pu-ml-a/db > /data/id.txt; sleep infinity"]
+        volumeMounts:
+        - {name: data, mountPath: /data}
+      volumes:
+      - name: data
+        persistentVolumeClaim: {claimName: dbdata}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: plain-config, namespace: pu-ml-a}
+data: {note: "no labels on purpose"}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cachedata
+  namespace: pu-ml-b
+  labels: {app: cache, tier: back}
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ontap-rtp-a800-nas
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cache
+  namespace: pu-ml-b
+  labels: {app: cache, tier: back}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: cache}
+  template:
+    metadata:
+      labels: {app: cache, tier: back}
+    spec:
+      containers:
+      - name: main
+        image: IMAGE_PLACEHOLDER
+        command: ["sh", "-c", "echo pu-ml-b/cache > /data/id.txt; sleep infinity"]
+        volumeMounts:
+        - {name: data, mountPath: /data}
+      volumes:
+      - name: data
+        persistentVolumeClaim: {claimName: cachedata}

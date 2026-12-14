@@ -17,6 +17,8 @@ cd ../00-prerequisites/scripts   # tp-run.sh previews by default; add --yes afte
 | only some kinds | `--resource-filter-include '[{"Kind":"PersistentVolumeClaim","Version":"v1","Group":""}]'` |
 | KubeVirt VMs | `--virtual-machines "ns(vm1,vm2)"` |
 
+Several labels in one selector are ANDed (`"ns(app=web,tier=front)"` is one `matchLabels`). A selector that matches nothing is **not rejected**: the Application is `Ready` and snapshots complete with no volumes, so always check what a snapshot holds (`kubectl get snapshot NAME -n NS -o jsonpath='{range .status.volumeSnapshots[*]}{.namespace}{" "}{.name}{"\n"}{end}'`). A test fixture with two namespaces and labels is `templates/test-app-labels-multi-ns.yaml`.
+
 Filter JSON fields: `Group`, `Version`, `Kind`, `Names`, `Namespaces`, `LabelSelectors`. Matchers are ORed, the fields of one matcher ANDed.
 
 ## KubeVirt VMs (OpenShift Virtualization, 26.06)

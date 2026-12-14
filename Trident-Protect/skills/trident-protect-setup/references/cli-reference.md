@@ -38,7 +38,7 @@ create appvault <AWS|GenericS3|OntapS3|StorageGridS3|Azure|GCP> <name> --secret 
 ```
 create application <name> -n APPNS
    --namespaces "ns1(key=value),ns2"   namespaces, optional label selector in parentheses
-   --csr "group/version/Kind,group/version/Kind"   cluster-scoped resources, comma-separated, e.g. "storage.k8s.io/v1/StorageClass,rbac.authorization.k8s.io/v1/ClusterRole" (core kinds probably "v1/Kind", untested). Gives includedClusterScopedResources with an empty labelSelector (all of that kind); for a label selector use templates/cluster-scoped.yaml
+   --csr "group/version/Kind,group/version/Kind"   cluster-scoped resources, comma-separated, e.g. "storage.k8s.io/v1/StorageClass,rbac.authorization.k8s.io/v1/ClusterRole" (core kinds probably "v1/Kind", untested; the CLI does not validate the group, so `storage.k8s.io/v1/PersistentVolume` is accepted but matches nothing). Gives includedClusterScopedResources with an empty labelSelector (all of that kind); for a label selector use templates/cluster-scoped.yaml
    --resource-filter-include '<JSON>'   --resource-filter-exclude '<JSON>'
    --virtual-machines "ns1(vm1,vm2),ns2(vm3)"   KubeVirt; exclusive with --namespaces
 ```
@@ -65,7 +65,7 @@ create schedule <name> --app APP --appvault VAULT -n APPNS --granularity hourly|
    [--full-backup-rule Always|"Monday,Thursday"]        (Daily only for weekday lists)
    [--data-mover Kopia|Restic] [--run-immediately] [--enabled=false] [--skip-unsupported-pvc]
 ```
-Granularity fields: Hourly = minute; Daily = hour+minute; Weekly = day-of-week+hour+minute; Monthly = day-of-month+hour+minute. Retention counts are strings in the CR (`"3"`), the CLI takes the number. Time is UTC unless the cluster says otherwise: tell the user.
+Granularity fields: Hourly = minute; Daily = hour+minute; Weekly = day-of-week+hour+minute; Monthly = day-of-month+hour+minute. Retention counts are strings in the CR (`"3"`), the CLI takes the number. Schedule times are UTC (confirmed live): tell the user.
 
 ## Full and incremental backups
 

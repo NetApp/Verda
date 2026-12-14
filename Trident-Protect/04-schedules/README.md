@@ -16,7 +16,7 @@ A schedule creates snapshots and/or backups on a cadence and removes old ones by
 | Monthly | `--day-of-month 1-31 --hour --minute` |
 | Custom | `--recurrence-rule "<RFC 5545 rule>"` |
 
-Retention `0` = none of that kind: `--backup-retention 0` makes a snapshot-only schedule. Both zero does nothing. Other flags: `--full-backup-rule Always`, `--data-mover`, `--run-immediately`, `--enabled=false`, `--snapshot-reclaim-policy`, `--backup-reclaim-policy`. The time zone of the schedule is not confirmed: assume UTC.
+Retention `0` = none of that kind: `--backup-retention 0` makes a snapshot-only schedule. Both zero does nothing. Other flags: `--full-backup-rule Always`, `--data-mover`, `--run-immediately`, `--enabled=false`, `--snapshot-reclaim-policy`, `--backup-reclaim-policy`. Schedule times are **UTC** (confirmed live). Scheduled objects are named `<granularity>-<hash>-<UTC timestamp>` (`daily-...`, `custom-...`); the hash identifies the schedule, and the label `created-by-trident-protect-schedule-uid` links an object to its Schedule UID. Retention also prunes `Retain` backups (CR and bucket entry); on-demand backups are never pruned.
 
 ## Full and incremental backups
 
@@ -28,5 +28,7 @@ All backups are incremental by default: the first backup of an application creat
 - **Never delete repository folders in the bucket by hand.** Every backup of a chain needs its repository: in the test, after a repository was removed manually, restoring an incremental backup of it failed ("kopiaVolumeRestore failed ... permanent error", `RollingBack`, then `Failed`).
 - Deleting a backup with reclaim policy `Delete` left its Kopia repository in the bucket on older releases (ASTRACTL-34549, now fixed); on an older release check the bucket for orphaned repositories. Restic restores of other backups kept working after deleting incrementals.
 - The CLI has no `--full-backup-rule` listing, and generated schedule names differ between `--dry-run` and the real run (`web-2544bm` versus `web-qfr01u`): always pass an explicit name.
+
+An in-place restore pauses all schedules of the application itself (`spec.enabled=false`) and enables again, about a minute later, those that were enabled before (a schedule you paused by hand stays paused); a fire inside that window is skipped. After the restore the PVC is new, so the next backup starts a new chain.
 
 Pause or resume: `scripts/set-schedule-enabled.sh --name daily-shop -n shop --enabled false`. List: `tridentctl-protect get schedule -n shop`. Delete: `tp-run.sh -- delete schedule NAME -n shop` (what happens to the objects it created is undocumented).
