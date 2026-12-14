@@ -20,28 +20,30 @@ Order for a backup that takes its own snapshot: pre-snapshot, snapshot, post-sna
 - Post-restore hooks wait up to 5 minutes for the pods to be ready, then run anyway.
 - **Arguments are stored in plain text in the ExecHook CR.** Scripts that take a password argument (the MySQL and MariaDB hooks do) expose it to everyone who can read ExecHooks in that namespace. `--arg` also puts the value on your command line and in the shell history. Prefer scripts that read credentials from the container's environment or a mounted Secret.
 
+**Test a hook script by hand first** with `test-hook.sh`. It runs the script on the live pod without a trace (a `sh -x` trace prints variables such as `PGPASSWORD`; `--trace` turns it on, use it only with test credentials and never paste the output). A fixture for the PostgreSQL hook is `templates/test-app-postgres.yaml`; the findings are in `skills/_shared/tested-status.md`.
+
 ## Commands
 
 One hook = one action and one stage, so a pre/post pair is two hooks. `tp-run.sh` (in `00-prerequisites/scripts/`) previews first; add `--yes` to run.
 
 ```bash
-cd scripts
+cd scripts   # in the Verda repository: Trident-Protect/06-execution-hooks/scripts; the application scripts (MySQL/, PostgreSQL/, ...) are in the repository root, three levels up. The packaged skill does not contain them, so use the full path of your clone with --script and --source-file.
 
 # 1. test the script on a live pod first (it really runs: pre quiesces, post undoes it)
-./test-hook.sh --pod mysql-0 -n shop --script ../../MySQL/mysql_POSIX.sh --dry-run -- quiesce root "$TESTPW"
+./test-hook.sh --pod mysql-0 -n shop --script ../../../MySQL/mysql_POSIX.sh --dry-run -- quiesce root "$TESTPW"
 
 # 2. a pre/post pair for snapshots from one script that takes [pre|post]
 TP=../../00-prerequisites/scripts/tp-run.sh
 $TP -- create exechook pg-snap-pre  --app shop -n shop --action snapshot --stage pre  \
-    --source-file ../../PostgreSQL/postgresql.sh --arg pre  --match containerName:postgres
+    --source-file ../../../PostgreSQL/postgresql.sh --arg pre  --match containerName:postgres
 $TP -- create exechook pg-snap-post --app shop -n shop --action snapshot --stage post \
-    --source-file ../../PostgreSQL/postgresql.sh --arg post --match containerName:postgres
+    --source-file ../../../PostgreSQL/postgresql.sh --arg post --match containerName:postgres
 #    (re-run each with --yes after the preview)
 
 # the same script as backup hooks: --action backup and other names
 # a post-restore hook with fixed arguments
 $TP -- create exechook scale-after-restore --app shop -n shop --action restore --stage post \
-    --source-file ../../Post-restore-scale/post-restore-scale.sh --arg web=2 --arg worker=1 \
+    --source-file ../../../Post-restore-scale/post-restore-scale.sh --arg web=2 --arg worker=1 \
     --match containerName:alpine-astra-hook
 
 tridentctl-protect get exechook -n shop

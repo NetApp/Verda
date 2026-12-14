@@ -1,0 +1,61 @@
+# Test application for the PostgreSQL snapshot hooks (PostgreSQL/postgresql.sh). Not for production.
+# The image is the Red Hat/sclorg PostgreSQL 16 image, which runs with OpenShift's random user IDs.
+# The hook script reads POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_DB from the container environment,
+# so they are set here next to the image's own POSTGRESQL_* variables. pg_backup_start needs a superuser (postgres).
+# The password lives in the Secret `pg-cred` (key `password`), which you create locally, never in this file:
+#   kubectl create namespace pu-pg
+#   kubectl -n pu-pg create secret generic pg-cred --from-literal=password="$(openssl rand -base64 18 | tr -d '/+=')"
+#   kubectl apply --dry-run=server -f test-app-postgres.yaml   # then without --dry-run
+# Adjust storageClassName.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pgdata
+  namespace: pu-pg
+  labels: {app: postgres}
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ontap-rtp-a800-nas
+  resources:
+    requests: {storage: 2Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: pu-pg
+  labels: {app: postgres}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: postgres}
+  template:
+    metadata:
+      labels: {app: postgres}
+    spec:
+      containers:
+      - name: postgres
+        image: quay.io/sclorg/postgresql-16-c9s:latest
+        ports:
+        - {containerPort: 5432}
+        env:
+        - {name: POSTGRESQL_USER, value: appuser}
+        - {name: POSTGRESQL_DATABASE, value: appdb}
+        - name: POSTGRESQL_PASSWORD
+          valueFrom: {secretKeyRef: {name: pg-cred, key: password}}
+        - name: POSTGRESQL_ADMIN_PASSWORD
+          valueFrom: {secretKeyRef: {name: pg-cred, key: password}}
+        - {name: POSTGRES_USER, value: postgres}
+        - {name: POSTGRES_DB, value: appdb}
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: pg-cred, key: password}}
+        readinessProbe:
+          exec: {command: ["/bin/sh", "-c", "pg_isready -h 127.0.0.1"]}
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        volumeMounts:
+        - {name: data, mountPath: /var/lib/pgsql/data}
+      volumes:
+      - name: data
+        persistentVolumeClaim: {claimName: pgdata}

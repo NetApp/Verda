@@ -164,7 +164,7 @@ quiesce() {
 
     debug "Executing SQL sequence: ${content}"
 
-    (run_cmd "${cmd_file}" "${POSTGRES_DB}" "${POSTGRES_USER}" > /dev/null 2>&1) > /dev/null 2>&1 &
+    (run_cmd "${cmd_file}" "${POSTGRES_DB}" "${POSTGRES_USER}" > /dev/null 2>&1; exit 0) > /dev/null 2>&1 &
 
     if ! wait_for_sleeper; then
         error "timed out waiting for sleeper"
@@ -243,20 +243,9 @@ unquiesce() {
         return 0
     fi
 
-    content="select pg_backup_stop()"
-    cmd_file="$(createTmpFile "${content}")"
-
-    # Take database out of read-only mode
-    debug "Ending read only mode"
-    debug "Executing SQL sequence: ${content}"
-
-    if ! run_cmd "${cmd_file}" "${POSTGRES_DB}" "${POSTGRES_USER}"; then
-        error "Command '${content}' failed"
-        rm "${cmd_file}"
-        return ${efailedcmd}
-    fi
-    rm "${cmd_file}"
-
+    # PostgreSQL 15+ ends the non-exclusive backup when the session that called
+    # pg_backup_start() ends, which cancelling the sleeper above just did.
+    # pg_backup_stop() from this new session would fail ("backup is not in progress").
     debug "Ending read-only mode finished successfully"
     info "Unquiesceing finished successfully"
 

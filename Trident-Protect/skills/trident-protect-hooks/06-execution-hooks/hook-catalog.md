@@ -11,7 +11,7 @@ Paths are relative to the repository root. "Arguments" is what the script expect
 | `MariaDB` | `mariadb_POSIX.sh` | `{pre\|post} <user> <password> [host] [port]` | MariaDB 11.4, 12.2, Trident Protect 26.02 |
 | `MongoDB` | `mongodb-hooks.sh` | `[pre\|post]` | MongoDB 5.0.8 |
 | `MySQL` | `mysql.sh` (bash), `mysql_POSIX.sh` (POSIX sh) | `{quiesce\|unfreeze} <user> <password> [host] [port]` | MySQL 8.4, Trident Protect 26.02 |
-| `PostgreSQL` | `postgresql.sh` | `[pre\|post]` | PostgreSQL 16.14, Trident Protect 26.06 |
+| `PostgreSQL` | `postgresql.sh` | `[pre\|post]` | PostgreSQL 16 (sclorg image, Secret-backed env), Trident Protect 26.10; snapshot pre/post live-tested. Needs the `POSTGRES_*` variables in the container and a superuser. Fixed 2026-12-14: post no longer crashes the server when the postmaster is PID 1 and no longer calls `pg_backup_stop()` (PostgreSQL 15+ ends the backup with the session). |
 | `Redis` | `redis-hook.sh` | `[pre\|post]` | Redis 7.0.10 |
 | `SQLServer2022` | `sqlserver2022-snap-restore-hooks.sh` | `[pre\|post\|postrestore]` | SQL Server 2022 |
 | `YugabyteDB` | `yugabyte-hooks.sh` | `pre <master-addresses> <db-name>` or `post <master-addresses> <yugabyte-snapshot-UUID>` | YugabyteDB 2.17 |
