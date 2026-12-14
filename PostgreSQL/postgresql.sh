@@ -118,7 +118,7 @@ wait_for_sleeper() {
     timeout=60
     sleeping_pids=$(get_sleeping_pids)
 
-    while [ "${sleeping_pids}" != "" ]; do
+    while [ "${sleeping_pids}" = "" ]; do
         debug "... waiting for sleeper; timeout: ${timeout}"
         sleep 1
 

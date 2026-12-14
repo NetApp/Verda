@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # run-hook.sh - run the hooks of an application by hand against an existing backup or snapshot.
 #
-# UNTESTED. Documented by NetApp as two steps: a ResourceBackup (which points at the archive)
-# and an ExecHooksRun (which runs the hooks of one action and stage against it).
+# Live-tested on Trident Protect 26.10 (PostgreSQL snapshot hooks, 2026-12-14). Documented by NetApp as two steps:
+# a ResourceBackup (which points at the archive) and an ExecHooksRun (which runs the hooks of one action and stage
+# against it). The hooks of the application are NOT triggered by anything else while you use this.
 #
 # Usage:
 #   ./run-hook.sh --app APP -n NAMESPACE --source backup|snapshot:NAME --action ACTION --stage pre|post --yes
@@ -63,7 +64,21 @@ run_yaml=$(printf 'apiVersion: %s\nkind: ExecHooksRun\nmetadata:\n  name: %s\n  
 
 echo "Will run the $S-$A hooks of $APP in $NS against $SRC_KIND/$SRC_NAME."
 require_yes "This executes hook scripts in the application's containers."
-submit_yaml create "$rb_yaml"; [ "$DRY_RUN" = 1 ] && echo '---'
+submit_yaml create "$rb_yaml"
+if [ "$DRY_RUN" = 1 ]; then
+  echo '---'
+else
+  # The ExecHooksRun reads the resources from the ResourceBackup (its job downloads them from the
+  # archive, about 10 s). Created before that, it finds no matching containers and does nothing.
+  info "Waiting for ResourceBackup/$RB to complete (up to 120 s) ..."
+  rb_deadline=$((SECONDS + 120)); rb_state=""
+  while [ "$SECONDS" -lt "$rb_deadline" ]; do
+    rb_state=$(kc get "$(qual resourcebackup)" "$RB" -n "$NS" -o jsonpath='{.status.state}' 2>/dev/null || true)
+    case "$rb_state" in Completed) break ;; Failed|Error) die "ResourceBackup/$RB is $rb_state" ;; esac
+    sleep 2
+  done
+  [ "$rb_state" = Completed ] || die "ResourceBackup/$RB did not complete in 120 s (state: ${rb_state:-unknown})"
+fi
 submit_yaml create "$run_yaml"
 if [ "$DRY_RUN" = 1 ]; then info "Dry run: nothing was created."; exit 0; fi
 if [ "$WAIT" = 1 ]; then

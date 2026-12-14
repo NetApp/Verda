@@ -59,6 +59,8 @@ Some scripts use other words than `pre` and `post` (for example `quiesce` / `unf
 2. Take a snapshot or backup (03) and run `./hook-results.sh --kind snapshot --name <name> -n shop`. It prints hook messages, exit codes and warnings. `--events` adds the Kubernetes events.
 3. After enabling hooks in production, check that the result is actually consistent: restore it into a temporary namespace (05) and test the application.
 
-## Manual run (untested)
+## Manual run
 
-`run-hook.sh` creates the `ResourceBackup` and `ExecHooksRun` objects NetApp documents for running hooks by hand against an existing backup or snapshot. Use it only on a test application first; hook scripts really run in the containers.
+`run-hook.sh` creates the `ResourceBackup` and `ExecHooksRun` objects NetApp documents for running hooks by hand against an existing backup or snapshot (live-tested with the PostgreSQL snapshot hooks). Use it only on a test application first; hook scripts really run in the containers.
+
+Run one stage at a time and look at the application in between: `--stage pre` leaves a quiesced database that stays quiesced until you run `--stage post`. The script waits for the ResourceBackup to be `Completed` before it creates the ExecHooksRun (otherwise the run finds no containers); `--wait 120` prints the ExecHooksRun when it is done, and its `Matching Containers` list must show your hook. Both CRs are named `hookrun-...` and stay in the namespace; delete the `exechooksruns` and `resourcebackups` objects named in the last line of the output when you are done.
