@@ -23,7 +23,7 @@
 # credentials only.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=/dev/null
+# shellcheck source=../../lib/tp-common.sh
 source "$here/../../lib/tp-common.sh"
 
 POD="" NS="" CONT="" SCRIPT="" SHELLBIN=sh KEEP=0 ASSUME_YES=0 DRY_RUN=0 TRACE=0

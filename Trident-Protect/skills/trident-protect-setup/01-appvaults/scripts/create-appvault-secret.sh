@@ -32,7 +32,7 @@
 # cluster is lost. Uses 'kubectl create', so an existing Secret is never overwritten.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=/dev/null
+# shellcheck source=../../lib/tp-common.sh
 source "$here/../../lib/tp-common.sh"
 
 NAME="" KIND="" VP="" DM="" TPNS=$TP_SYSTEM_NS DRY_RUN=0 AWSP=""

@@ -1,0 +1,3 @@
+# Used by shellcheck: follow `source` directives relative to the script, so the shared lib/tp-common.sh is checked together with each script.
+source-path=SCRIPTDIR
+external-sources=true

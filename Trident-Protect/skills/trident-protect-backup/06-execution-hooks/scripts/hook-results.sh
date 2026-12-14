@@ -14,7 +14,7 @@
 # mentions "hook", plus the overall state.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=/dev/null
+# shellcheck source=../../lib/tp-common.sh
 source "$here/../../lib/tp-common.sh"
 
 KIND="" NAME="" NS="" EVENTS=0

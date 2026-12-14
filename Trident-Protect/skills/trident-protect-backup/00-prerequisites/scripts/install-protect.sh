@@ -21,7 +21,7 @@
 # Never put credentials in --set: Secrets are created separately from environment variables.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=/dev/null
+# shellcheck source=../../lib/tp-common.sh
 source "$here/../../lib/tp-common.sh"
 
 CLUSTER="" VERSION="" YES=0
@@ -57,7 +57,7 @@ ctx="$(kc config current-context 2>/dev/null || true)"
 info "kubectl context: ${TP_CONTEXT:-$ctx}"
 
 # Existing release?
-rel_json="$(helm -n "$NS" ls "${HELM_CTX[@]}" -o json 2>/dev/null || echo '[]')"
+rel_json="$(helm -n "$NS" ls ${HELM_CTX[@]+"${HELM_CTX[@]}"} -o json 2>/dev/null || echo '[]')"
 chart="$(printf '%s' "$rel_json" | jq -r '[.[]|select(.name=="trident-protect")][0].chart // empty')"
 if [ -n "$chart" ]; then
   case "$chart" in *console*) die "release trident-protect uses the Console chart '$chart' (cluster is managed by Backup and Recovery). Not touching it. See 00-prerequisites/README.md." ;; esac
@@ -80,7 +80,7 @@ cmd=(helm upgrade --install trident-protect netapp-trident-protect/trident-prote
      --namespace "$NS" --create-namespace --version "$VERSION" --set "clusterName=$CLUSTER")
 if [ "${#SETS[@]}" -gt 0 ]; then for s in "${SETS[@]}"; do cmd+=(--set "$s"); done; fi
 if [ "${#FILES[@]}" -gt 0 ]; then for f in "${FILES[@]}"; do cmd+=(--values "$f"); done; fi
-cmd+=("${HELM_CTX[@]}")
+cmd+=(${HELM_CTX[@]+"${HELM_CTX[@]}"})
 
 echo "--- plan ---"
 echo "chart:        netapp-trident-protect/trident-protect $VERSION (app version $appv)"

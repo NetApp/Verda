@@ -14,7 +14,7 @@
 # operation may still be running: that is not a failure). Read-only.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=/dev/null
+# shellcheck source=../../lib/tp-common.sh
 source "$here/../../lib/tp-common.sh"
 
 KIND="" NAME="" NS=$TP_SYSTEM_NS TIMEOUT=600 OK=""

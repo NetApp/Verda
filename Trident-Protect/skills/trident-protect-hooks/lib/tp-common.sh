@@ -5,6 +5,7 @@
 # Written for bash 3.2 (macOS) and newer: no mapfile, no ${var,,}, no associative arrays.
 
 # Namespace where Trident Protect and its AppVaults live.
+# shellcheck disable=SC2034  # the variables below are used by the scripts that source this file
 TP_SYSTEM_NS="${TP_SYSTEM_NAMESPACE:-trident-protect}"
 TP_GROUP="protect.trident.netapp.io"
 TP_API_VERSION="$TP_GROUP/v1"

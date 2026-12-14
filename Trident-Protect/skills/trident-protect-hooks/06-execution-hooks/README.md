@@ -9,7 +9,9 @@ An **execution hook** runs a shell script inside the application's containers be
 | Restore | Post only (there is no pre-restore hook) |
 | Failover | Post only (SnapMirror replication only) |
 
-Order for a backup that takes its own snapshot: pre-snapshot, snapshot, post-snapshot, pre-backup, backup, post-backup. The order between several hooks of the same action and stage is neither guaranteed nor configurable.
+Order for a backup that takes its own snapshot: pre-snapshot, snapshot, post-snapshot, pre-backup, backup, post-backup.
+
+**Backup hooks are not a consistency tool.** Live test: the backup's internal snapshot was taken first, then the `backup` pre hook ran, the data was uploaded (the application stayed quiesced for the whole upload, about 2 minutes) and the post hook released it. The uploaded data comes from the snapshot taken before the quiesce. To get an application-consistent backup, use pre/post hooks with `--action snapshot`; use `--action backup` only for work that belongs around the transfer itself. Snapshot hooks do run for the internal snapshot of an on-demand backup (live test): the lock is held for the snapshot only (about 20 s), the upload runs unlocked, and the Backup status lists both snapshot hook runs. The order between several hooks of the same action and stage is neither guaranteed nor configurable.
 
 ## Rules to know
 

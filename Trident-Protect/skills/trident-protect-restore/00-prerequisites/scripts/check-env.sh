@@ -11,7 +11,7 @@
 # Environment:  TP_CONTEXT (same as --context), TP_SYSTEM_NAMESPACE (default trident-protect)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=/dev/null
+# shellcheck source=../../lib/tp-common.sh
 source "$here/../../lib/tp-common.sh"
 
 while [ $# -gt 0 ]; do

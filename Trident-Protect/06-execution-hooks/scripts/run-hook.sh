@@ -18,7 +18,7 @@
 # THIS EXECUTES HOOK SCRIPTS IN THE APPLICATION'S CONTAINERS (it can quiesce a database).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=/dev/null
+# shellcheck source=../../lib/tp-common.sh
 source "$here/../../lib/tp-common.sh"
 
 APP="" NS="" SRC="" ACTION="" STAGE="" WAIT=0 TIMEOUT=300 ASSUME_YES=0 DRY_RUN=0

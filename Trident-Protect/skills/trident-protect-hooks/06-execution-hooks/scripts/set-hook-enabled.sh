@@ -6,7 +6,7 @@
 # A disabled hook is kept but skipped by snapshots, backups and restores.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=/dev/null
+# shellcheck source=../../lib/tp-common.sh
 source "$here/../../lib/tp-common.sh"
 
 NAME="" NS="" EN="" DRY_RUN=0
