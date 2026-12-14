@@ -130,6 +130,15 @@ The skills were first built as hand-written `kubectl` scripts and then moved to 
 - Not yet tested: whether writes are really blocked during a backup-hook upload.
 - Not yet tested: `set-hook-enabled.sh`, restore hooks.
 
+
+## Standalone uninstall and bucket cleanup (live test 2026-12-14, 26.10.0)
+- Order that worked: schedule, backups, snapshots, Application, AppVault (all via `tp-run.sh`, preview first), then the remaining objects of the controller (`autosupportbundleschedule`, `autosupportbundle`, four `pvcerase`), `helm uninstall`, `kubectl delete ns trident-protect`. All finalizers cleared, nothing hung.
+- `helm uninstall --dry-run` lists the CRDs as "kept due to the resource policy". After the namespace delete no `*.protect.trident.netapp.io` CRD was left (checked with `get crd`); what removed them was not seen.
+- **`helm uninstall` leaves the validating webhook configuration `trident-protect-validating-webhook-configurations`** (19 webhooks, `failurePolicy: Fail`, service `tp-webhook-service` gone). Deleted by hand. Reported as ASTRACTL-38721. Its creation timestamp was seconds old right after the uninstall.
+- **Changing `spec.reclaimPolicy` of an existing backup from `Retain` to `Delete` is accepted** (server dry run and real patch, five backups). Deleting the CRs then removed 157 of 505 bucket objects (9.90 MB to 9.37 MB). The 348 objects left were not separated into orphans of deleted CRs (`pu-alpine-sched`, `pu-copy`, `pu-ml`, the failed Console backup) and Kopia data that `Delete` did not free, so whether `Delete` frees all data blocks is still open.
+- Orphans (backups whose CR was deleted with `Retain`) can only be removed in the bucket: `aws s3 rm s3://BUCKET --recursive --dryrun`, then without `--dryrun`; the bucket was used only for these tests. Result: 0 objects, 0 object versions. `appVault.json` and `metadata-key.json` were deleted too.
+- `pu-alpine` (the original test namespace) was left in place: Deployment, PVC and PV untouched, no snapshots or volume snapshot contents left over.
+
 ## Planned live tests (not done yet)
 - Execution hooks still open: `set-hook-enabled.sh`, snapshot hooks on the internal snapshot of a backup, a hook script that fails ( to see the soft-failure behaviour), hooks on restores and failover, hook filters other than `containerName`, a hook on an application with several matching pods or namespaces. Tested: snapshot pre/post, backup pre/post (timing only), `test-hook.sh`, `hook-results.sh`, `run-hook.sh`.
 - Restore filters in in-place restores.
