@@ -5,7 +5,7 @@
 # Usage:  ./sync.sh           copy everything
 #         ./sync.sh -h        show this help
 #
-# The numbered sections (00-prerequisites ... 06-execution-hooks, lib) are the source of
+# The numbered sections (00-prerequisites ... 07-replication, lib) are the source of
 # truth. The copies inside the skill folders are generated: never edit them, edit the
 # source and run this script again. The same goes for skills/_shared, which is copied
 # to <skill>/references/, and for the script-templates of the repository, which go to
@@ -23,7 +23,7 @@ esac
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src="$(cd "$here/.." && pwd)"
-SKILLS="trident-protect-setup trident-protect-backup trident-protect-restore trident-protect-hooks"
+SKILLS="trident-protect-setup trident-protect-backup trident-protect-restore trident-protect-hooks trident-protect-replication"
 
 # copy_item <skill> <path relative to Trident-Protect>: bring the copy inside the skill folder up to date.
 copy_item() {
@@ -74,6 +74,9 @@ sync_skill() {
       else
         echo "WARNING: ../script-templates not found, hooks skill has no templates" >&2
       fi
+      ;;
+    trident-protect-replication)
+      copy_item "$skill" 07-replication
       ;;
     *) echo "ERROR: unknown skill $skill" >&2; exit 1 ;;
   esac

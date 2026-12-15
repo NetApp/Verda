@@ -1,6 +1,6 @@
 # Conventions for the Trident Protect skills
 
-**These skills are experimental and have not been run against a live cluster.** Say so at the start of a session and recommend a test namespace and test bucket first. They apply to all four skills (`trident-protect-setup`, `trident-protect-backup`, `trident-protect-restore`, `trident-protect-hooks`). The scripts create, change and delete things on a Kubernetes cluster and in object storage: backups, schedules, restores that replace running applications, and hooks that run commands in containers.
+**These skills are experimental and have not been run against a live cluster.** Say so at the start of a session and recommend a test namespace and test bucket first. They apply to all five skills (`trident-protect-setup`, `trident-protect-backup`, `trident-protect-restore`, `trident-protect-hooks`, `trident-protect-replication`). The scripts create, change and delete things on a Kubernetes cluster and in object storage: backups, schedules, restores that replace running applications, and hooks that run commands in containers.
 
 ## Where commands run
 

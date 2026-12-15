@@ -188,3 +188,36 @@ tp_table() { if command -v column >/dev/null 2>&1; then column -t -s "$(printf '
 
 # indent_file <indent> <file>
 indent_file() { sed "s/^/$1/" "$2"; }
+
+# kc_ctx <context> <kubectl args...>: kubectl against another cluster (replication works on two).
+kc_ctx() { local c=$1; shift; kubectl --context "$c" "$@"; }
+
+# pairs_yaml <indent> <key> <a:b,a:b,...>: a list of {source, destination} pairs
+# (namespaceMapping, storageClassMapping). A '*' source is a wildcard in storageClassMapping.
+pairs_yaml() {
+  local ind=$1 key=$2 pair
+  printf '%s%s:\n' "$ind" "$key"
+  local IFS=,
+  for pair in $3; do
+    case "$pair" in ?*:?*) ;; *) die "mapping '$pair' must look like source:destination" ;; esac
+    printf '%s  - source: %s\n%s    destination: %s\n' "$ind" "$(json_q "${pair%%:*}")" "$ind" "$(json_q "${pair#*:}")"
+  done
+}
+
+# submit_or_preview <create|apply> <yaml>: the safe default for scripts that change a cluster.
+# --dry-run prints the YAML and never contacts the cluster. Without --yes (ASSUME_YES=1) the
+# YAML is validated with a server dry run and nothing is created. With --yes it is sent.
+submit_or_preview() {
+  local verb=$1 yaml=$2
+  if [ "${DRY_RUN:-0}" = 1 ]; then printf '%s\n' "$yaml"; return 0; fi
+  if [ "${ASSUME_YES:-0}" != 1 ]; then
+    echo "--- preview (nothing sent yet) ---"
+    printf '%s\n' "$yaml"
+    echo "--- end of preview ---"
+    echo "--- server dry run ---"
+    printf '%s\n' "$yaml" | kc "$verb" --dry-run=server -f - || echo "(the server rejected it, see above)"
+    echo "Preview only. Check the output, ask the user, then re-run with --yes." >&2
+    return 0
+  fi
+  printf '%s\n' "$yaml" | kc "$verb" -f -
+}

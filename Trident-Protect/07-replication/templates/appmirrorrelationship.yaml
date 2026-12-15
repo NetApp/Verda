@@ -1,0 +1,32 @@
+# Produced by scripts/amr-create.sh on the DESTINATION cluster. Placeholders only.
+apiVersion: protect.trident.netapp.io/v1
+kind: AppMirrorRelationship
+metadata:
+  name: APP-AMR-NAME
+  namespace: DEST_NAMESPACE
+  # annotations:                      # only for a failover to an older snapshot
+  #   protect.trident.netapp.io/allow-promotion-with-older-snapshots: "true"
+spec:
+  desiredState: Established           # Promoted = failover
+  sourceAppVaultRef: SOURCE_APPVAULT  # exists on this cluster in trident-protect
+  destinationAppVaultRef: DEST_APPVAULT
+  sourceApplicationName: SOURCE_APP
+  sourceApplicationUID: SOURCE_APPLICATION_UID
+  namespaceMapping:
+    - source: SOURCE_NAMESPACE
+      destination: DEST_NAMESPACE
+  storageClassName: DEST_STORAGE_CLASS   # or storageClassMapping: [{source: '*', destination: CLASS}]
+  recurrenceRule: |
+    DTSTART:20220101T000200Z
+    RRULE:FREQ=MINUTELY;INTERVAL=5
+  # promotedSnapshot: BASENAME           # planned switch / older snapshot
+---
+# ShutdownSnapshot (scripts/amr-shutdown-snapshot.sh), on the current SOURCE cluster
+apiVersion: protect.trident.netapp.io/v1
+kind: ShutdownSnapshot
+metadata:
+  name: SHUTDOWN_SNAPSHOT_NAME
+  namespace: SOURCE_NAMESPACE
+spec:
+  appVaultRef: SOURCE_SIDE_APPVAULT
+  applicationRef: SOURCE_APP

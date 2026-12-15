@@ -2,13 +2,14 @@
 
 > **Experimental.** These skills drive the `tridentctl-protect` CLI and helper scripts that create and delete real resources on a Kubernetes cluster and in object storage, and can replace running applications (in-place restores) or run commands in containers (execution hooks). **They have not been run against a live cluster yet**; see `_shared/tested-status.md`. Use a test namespace and test bucket first, and review every dry run.
 
-Four skills built on the `tridentctl-protect` CLI, a few helper scripts and the docs of the numbered Trident-Protect sections:
+Five skills built on the `tridentctl-protect` CLI, a few helper scripts and the docs of the numbered Trident-Protect sections:
 
 | Skill | Covers |
 | --- | --- |
 | `trident-protect-setup` | Sections 00-02: environment and CLI check, AppVault Secrets and AppVaults (AWS, Azure, GCP, generic S3, ONTAP S3, StorageGRID), applications (single or multiple namespaces, labels, cluster-scoped resources, filters) |
 | `trident-protect-backup` | Sections 03-04: on-demand snapshots and backups, schedules (hourly to custom, snapshot-only or backup), list, delete, pause |
 | `trident-protect-restore` | Section 05: restores from backups and snapshots, new namespace, in place, other cluster, partial restores with resource filters, namespace and storage class mapping |
+| `trident-protect-replication` | Section 07: SnapMirror replication (AppMirrorRelationship) between two clusters: create, monitor, failover, resync, reverse resync, planned switch, failback (`create amr` plus kubectl scripts for promote and resync, which the CLI lacks; stub-tested only) |
 | `trident-protect-hooks` | Section 06: execution hooks (pre/post snapshot and backup, post-restore), filters, tests on a pod, results, catalog of the hook scripts of this repository |
 
 ## Layout

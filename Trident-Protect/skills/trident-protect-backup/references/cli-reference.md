@@ -136,3 +136,16 @@ create exechook <name> --app APP -n APPNS --action snapshot|backup|restore|failo
 ## Not in the CLI (still kubectl)
 
 Waiting for a state (`00-prerequisites/scripts/wait-for.sh`), pausing a schedule or hook (`04-schedules/scripts/set-schedule-enabled.sh`, `06-execution-hooks/scripts/set-hook-enabled.sh`), manual hook runs (`run-hook.sh`), hook results (`hook-results.sh`), `matchExpressions`, Secrets.
+
+## SnapMirror replication (AppMirrorRelationship)
+
+```
+create amr|appmirrorrelationship NAME -n DEST_NS --source-app APP --source-app-vault V --destination-app-vault V --recurrence-rule RFC5545   (these four are required)
+   [--source-app-id UID] [--desired-state established|promoted]
+   [--namespace-mapping SRC:DST] [--storage-class SC | --storageclass-mapping SRC:DST]
+   [--ns-label k=v] [--ns-annotation k=v]                     labels/annotations for the new namespaces
+   [--transformation ... | --transformation_json ... | --transformationsRuleRef R | --transformationsClusterRuleRef R]
+   [--annotation k=v] [--label k=v] [--context CTX] [--dry-run --output yaml]
+get amr [NAME] -n NS      delete amr NAME -n NS
+```
+Run against the DESTINATION cluster (`--context`, `-n` = the destination namespace, which must exist). `--source-app-id` is the UID of the Application on the SOURCE cluster (`kubectl get application APP -n NS -o jsonpath='{.metadata.uid}'`); the CLI cannot read it from another cluster. The CLI has no command to promote or resync: set `spec.desiredState` (Promoted/Established) and `spec.promotedSnapshot` with `kubectl patch` (`07-replication/scripts/amr-promote.sh`, `amr-reestablish.sh`). `create shutdownsnapshot|shutdown|ss NAME --app APP --appvault V -n NS [--completion-timeout T] [--skip-unsupported-pvc] [--reclaim-policy P] [--volume-snapshots-created-timeout T] [--volume-snapshots-ready-to-use-timeout T]` exists (user's `--help`); `get shutdownsnapshot` is used in the lab repository. `07-replication/scripts/amr-*.sh` wrap these. Flags above are from `create amr --help` (user-supplied); the lab passes the recurrence rule in double quotes with `\n`: untested.

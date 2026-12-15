@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the .skill packages (zip files) for the four Trident Protect skills.
+# Build the .skill packages (zip files) for the five Trident Protect skills.
 #
 # Usage:  ./package.sh                 sync, check and package into ../../skill-packages
 #         ./package.sh -o DIR          write the packages into DIR
@@ -16,7 +16,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 out="$here/../../skill-packages"
 do_sync=true
-skills=(trident-protect-setup trident-protect-backup trident-protect-restore trident-protect-hooks)
+skills=(trident-protect-setup trident-protect-backup trident-protect-restore trident-protect-hooks trident-protect-replication)
 
 while [ $# -gt 0 ]; do
   case "$1" in
