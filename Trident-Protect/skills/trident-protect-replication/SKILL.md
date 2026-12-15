@@ -1,6 +1,6 @@
 ---
 name: trident-protect-replication
-description: Replicate a Kubernetes application between two clusters with NetApp Trident Protect and SnapMirror - create an AppMirrorRelationship (AMR), monitor its health, fail over (promote), resync, reverse resync, planned switch with a ShutdownSnapshot, failback, failover to an older snapshot, and delete the relationship. Wraps tridentctl-protect create amr and create shutdownsnapshot, and uses kubectl scripts for promote and resync (the CLI has no command for those). Use this skill whenever the user mentions SnapMirror replication, AppMirrorRelationship, AMR, disaster recovery or DR of an application, failover, failback, promote, reverse replication, ShutdownSnapshot or application mirroring with Trident Protect, even if they don't say "skill".
+description: Replicate a Kubernetes application between two clusters with NetApp Trident Protect and SnapMirror - create an AppMirrorRelationship (AMR), monitor its health, fail over (promote), resync, reverse resync, planned switch with a ShutdownSnapshot, failback, failover to an older snapshot, and delete the relationship. Wraps tridentctl-protect create amr, patch amr and create shutdownsnapshot with checks and previews. Use this skill whenever the user mentions SnapMirror replication, AppMirrorRelationship, AMR, disaster recovery or DR of an application, failover, failback, promote, reverse replication, ShutdownSnapshot or application mirroring with Trident Protect, even if they don't say "skill".
 ---
 
 # Trident Protect: SnapMirror replication
@@ -32,6 +32,6 @@ Read `references/conventions.md` first. The full procedure, prerequisites and li
 
 - Data loss steps (`amr-reestablish.sh`, `--allow-older`) and downtime steps (`amr-shutdown-snapshot.sh`): spell out the consequence and get an explicit yes for that step.
 - Never print or ask for AppVault credentials; AppVault Secrets are handled by `trident-protect-setup`.
-- The condition names come from a 25.06 monitoring page and may differ per release: report what the cluster shows. `tridentctl-protect get amr` and `delete amr` also work; `create shutdownsnapshot` exists too (`amr-shutdown-snapshot.sh` wraps it).
+- The condition names come from a 25.06 monitoring page and may differ per release: report what the cluster shows. `tridentctl-protect get amr` and `delete amr` also work.
 - For a failback both AppVaults must exist on both clusters; the source Application UID changes when the application is recreated.
 - Say what was not verified.

@@ -38,14 +38,17 @@ while [ $# -gt 0 ]; do
     *) die "unknown option $1 (see --help)" ;;
   esac
 done
-require_cmd kubectl jq
+require_cmd kubectl jq tridentctl-protect
 [ -n "$NAME" ] && [ -n "$NS" ] || die "--name and -n NAMESPACE are required"
 [ -z "$SNAP" ] || case "$SNAP" in */*) die "--snapshot takes the basename (the part after the last '/'), not a path" ;; esac
 [ "$OLDER" = 0 ] || [ -n "$SNAP" ] || die "--allow-older needs --snapshot"
 
-patch=$(jq -nc --arg s "$SNAP" '{spec: ({desiredState: "Promoted"} + (if $s == "" then {} else {promotedSnapshot: $s} end))}')
+pargs=(patch amr "$NAME" -n "$NS" --desired-state promoted)
+[ -z "$SNAP" ] || pargs+=(--promoted-snapshot "$SNAP")
+[ -z "${TP_CONTEXT:-}" ] || pargs+=(--context "$TP_CONTEXT")
+patch="tridentctl-protect ${pargs[*]}"
 if [ "$DRY_RUN" = 1 ]; then
-  echo "Would patch appmirrorrelationship/$NAME in $NS: $patch"
+  echo "Would run: $patch"
   [ "$OLDER" = 0 ] || echo "Would annotate it: protect.trident.netapp.io/allow-promotion-with-older-snapshots=true"
   exit 0
 fi
@@ -60,19 +63,22 @@ info "Last transfer: $lt"
 [ "$desired" != "Promoted" ] || { info "Already promoted (desiredState Promoted). Nothing to do."; exit 0; }
 [ "$state" = "Established" ] || warn "the relationship is not in state Established (it is '${state:-unknown}'): the destination may not hold a complete, recent copy"
 warn "The source application is not stopped by a failover. If the source cluster is still up, stop the application there to avoid two writers."
-echo "Patch: $patch"
+echo "Command: $patch"
 if [ "$OLDER" = 1 ]; then
   warn "DATA LOSS: SnapMirror deletes the destination snapshots that are newer than the one you promote."
   echo "Annotation: protect.trident.netapp.io/allow-promotion-with-older-snapshots=true"
 fi
 if [ "$ASSUME_YES" != 1 ]; then
+  info "--- preview (CLI --dry-run) ---"
+  tridentctl-protect "${pargs[@]}" --dry-run --output yaml || true
+  info "--- end of preview ---"
   echo "Preview only. Check the output, ask the user, then re-run with --yes." >&2
   exit 0
 fi
 if [ "$OLDER" = 1 ]; then
   kc annotate "$AMR" "$NAME" -n "$NS" --overwrite protect.trident.netapp.io/allow-promotion-with-older-snapshots=true
 fi
-kc patch "$AMR" "$NAME" -n "$NS" --type merge -p "$patch"
+tridentctl-protect "${pargs[@]}"
 if [ "$WAIT" -gt 0 ]; then
   rc=0
   wait_state appmirrorrelationship "$NAME" "$NS" "$WAIT" Promoted || rc=$?

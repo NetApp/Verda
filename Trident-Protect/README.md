@@ -20,7 +20,7 @@ Recipes and a few helper scripts to drive **NetApp Trident Protect** from the co
 | [04-schedules](04-schedules/README.md) | hourly to custom schedules, retention, full-backup rule; pause |
 | [05-restore](05-restore/README.md) | the four restore commands, partial restores, other cluster |
 | [06-execution-hooks](06-execution-hooks/README.md) | `create exechook`, test on a pod, manual run, results |
-| [07-replication](07-replication/README.md) | SnapMirror replication: AppMirrorRelationship create, status, failover, resync, reverse, planned switch (wraps `create amr`, kubectl scripts for failover, stub-tested only) |
+| [07-replication](07-replication/README.md) | SnapMirror replication: AppMirrorRelationship create, status, failover, resync, reverse, planned switch (wraps `create amr`, `patch amr`, `create shutdownsnapshot`; stub-tested only) |
 
 `lib/tp-common.sh` holds the shared helpers of the scripts. The hook scripts for databases live in the application folders of this repository, the templates in `script-templates/`. The complete flag list is in [cli-reference.md](skills/_shared/cli-reference.md).
 

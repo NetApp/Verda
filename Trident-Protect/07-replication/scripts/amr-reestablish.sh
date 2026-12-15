@@ -34,10 +34,12 @@ while [ $# -gt 0 ]; do
     *) die "unknown option $1 (see --help)" ;;
   esac
 done
-require_cmd kubectl jq
+require_cmd kubectl jq tridentctl-protect
 [ -n "$NAME" ] && [ -n "$NS" ] || die "--name and -n NAMESPACE are required"
-patch='{"spec":{"desiredState":"Established","promotedSnapshot":null}}'
-if [ "$DRY_RUN" = 1 ]; then echo "Would patch appmirrorrelationship/$NAME in $NS: $patch"; exit 0; fi
+pargs=(patch amr "$NAME" -n "$NS" --desired-state established)
+[ -z "${TP_CONTEXT:-}" ] || pargs+=(--context "$TP_CONTEXT")
+patch="tridentctl-protect ${pargs[*]}"
+if [ "$DRY_RUN" = 1 ]; then echo "Would run: $patch"; exit 0; fi
 tp_preflight
 AMR=$(qual appmirrorrelationship)
 cur=$(kc get "$AMR" "$NAME" -n "$NS" -o json) || die "AppMirrorRelationship $NAME not found in namespace $NS (it lives on the destination cluster)"
@@ -58,12 +60,20 @@ if [ -n "$sched" ]; then
   [ "$IGN" = 1 ] || die "remove them first (tridentctl-protect delete schedule NAME -n NS, via tp-run.sh): leftover schedules make the volume snapshots of the resync fail. --ignore-schedules overrides."
 fi
 warn "DATA LOSS: changes made on the destination since the failover are discarded and the destination application is stopped."
-echo "Patch: $patch"
+echo "Command: $patch"
 if [ "$ASSUME_YES" != 1 ]; then
+  info "--- preview (CLI --dry-run) ---"
+  tridentctl-protect "${pargs[@]}" --dry-run --output yaml || true
+  info "--- end of preview ---"
   echo "Preview only. Check the output, ask the user, then re-run with --discard-destination-changes --yes." >&2
   exit 0
 fi
 [ "$DISCARD" = 1 ] || die "add --discard-destination-changes to confirm that the destination changes may be lost"
-kc patch "$AMR" "$NAME" -n "$NS" --type merge -p "$patch"
+tridentctl-protect "${pargs[@]}"
+# The CLI cannot clear spec.promotedSnapshot of an earlier planned switch: do it with kubectl.
+if [ -n "$(printf '%s' "$cur" | jq -r '.spec.promotedSnapshot // empty')" ]; then
+  info "Clearing the leftover spec.promotedSnapshot ..."
+  kc patch "$AMR" "$NAME" -n "$NS" --type merge -p '{"spec":{"promotedSnapshot":null}}'
+fi
 if [ "$WAIT" -gt 0 ]; then wait_state appmirrorrelationship "$NAME" "$NS" "$WAIT" Established; exit $?; fi
 info "Patched. Follow it with: ./amr-status.sh -n $NS --name $NAME --wait Established${TP_CONTEXT:+ --context $TP_CONTEXT}"

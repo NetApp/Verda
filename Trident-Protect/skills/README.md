@@ -9,7 +9,7 @@ Five skills built on the `tridentctl-protect` CLI, a few helper scripts and the 
 | `trident-protect-setup` | Sections 00-02: environment and CLI check, AppVault Secrets and AppVaults (AWS, Azure, GCP, generic S3, ONTAP S3, StorageGRID), applications (single or multiple namespaces, labels, cluster-scoped resources, filters) |
 | `trident-protect-backup` | Sections 03-04: on-demand snapshots and backups, schedules (hourly to custom, snapshot-only or backup), list, delete, pause |
 | `trident-protect-restore` | Section 05: restores from backups and snapshots, new namespace, in place, other cluster, partial restores with resource filters, namespace and storage class mapping |
-| `trident-protect-replication` | Section 07: SnapMirror replication (AppMirrorRelationship) between two clusters: create, monitor, failover, resync, reverse resync, planned switch, failback (`create amr` plus kubectl scripts for promote and resync, which the CLI lacks; stub-tested only) |
+| `trident-protect-replication` | Section 07: SnapMirror replication (AppMirrorRelationship) between two clusters: create, monitor, failover, resync, reverse resync, planned switch, failback (wraps `create amr`, `patch amr`, `create shutdownsnapshot`; stub-tested only) |
 | `trident-protect-hooks` | Section 06: execution hooks (pre/post snapshot and backup, post-restore), filters, tests on a pod, results, catalog of the hook scripts of this repository |
 
 ## Layout

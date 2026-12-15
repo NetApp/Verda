@@ -13,7 +13,7 @@ API group `protect.trident.netapp.io/v1`. Condensed from the NetApp documentatio
 | `BackupInplaceRestore`, `SnapshotInplaceRestore` | app namespace | restore over the original |
 | `ExecHook` | app namespace | script run around snapshot/backup/restore |
 | `ExecHooksRun`, `ResourceBackup` | app namespace | manual hook run |
-| `AppMirrorRelationship` | | SnapMirror replication, on the destination cluster (`07-replication`; create with `tridentctl-protect create amr`, promote/resync by patching `spec.desiredState` with kubectl). Spec: `desiredState` Established\|Promoted, `sourceAppVaultRef`, `destinationAppVaultRef`, `sourceApplicationName`, `sourceApplicationUID`, `namespaceMapping[{source,destination}]`, `storageClassName` or `storageClassMapping`, `recurrenceRule`, `promotedSnapshot`; annotation `protect.trident.netapp.io/allow-promotion-with-older-snapshots: "true"`. Also `ShutdownSnapshot` (`appVaultRef`, `applicationRef`) |
+| `AppMirrorRelationship` | | SnapMirror replication, on the destination cluster (`07-replication`; create with `tridentctl-protect create amr`, promote/resync with `tridentctl-protect patch amr --desired-state`). Spec: `desiredState` Established\|Promoted, `sourceAppVaultRef`, `destinationAppVaultRef`, `sourceApplicationName`, `sourceApplicationUID`, `namespaceMapping[{source,destination}]`, `storageClassName` or `storageClassMapping`, `recurrenceRule`, `promotedSnapshot`; annotation `protect.trident.netapp.io/allow-promotion-with-older-snapshots: "true"`. Also `ShutdownSnapshot` (`appVaultRef`, `applicationRef`) |
 
 ## AppVault
 
