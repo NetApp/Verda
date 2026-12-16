@@ -119,6 +119,21 @@ kubectl -n <namespace> get schedules,snapshots,backups,cbsvolumebackups,cbsrelat
 
 Example, S3-compatible target (OVH) with a 3-2-1 fan-out policy, tested 2026-11-18: the snapshot was `Completed` after about 2 minutes, the replication baseline reached 100% while the cloud baseline was at 47%, and the backup and the `cbsrelationship` were `Completed` after about 8.5 minutes. The Application CR kept `protectionState: Partial` ("Scheduled backup unavailable") without `protection-state` annotations until then; at completion the annotations changed to `Protected`.
 
+### After you delete and recreate a backup target: stale AppVault
+
+Observed 2026-12-16 with Trident Protect `100.2611.0-console`: after the S3-compatible credential, bucket, policy and application had been deleted in the Console and recreated with the same names, the first backup did not start for the first 7 minutes. No schedules or snapshots appeared, and the protection state stayed `None`.
+
+Cause: deleting a target in the Console does not remove its AppVault from the cluster. The AppVault name is derived from the bucket and server (for example `bucket-generic-s3-<id>`), so the new application reused the old one. It was stuck in `Error` ("bucket ... does not exist") and retries only about every 17 minutes.
+
+Check and fix:
+
+```bash
+kubectl -n trident-protect get appvault
+kubectl -n trident-protect annotate appvault <name> reconcile-trigger="$(date -u +%s)" --overwrite
+```
+
+The vault became `Available` at once and the backup ran. Other AWS-related AppVault errors need a different fix (see the AWS note in [06-protection-policies](../06-protection-policies/README.md)).
+
 ## Stop protection and delete an application
 
 There is no API example for this in this folder; the steps below use the Console and `kubectl` (observed 2026-11-16 with Trident Protect 100.2610.1):

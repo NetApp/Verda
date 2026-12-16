@@ -35,6 +35,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | StorageGRID: all four types | Untested |
 | S3-compatible: 3-2-1-fanout | Live (2026-11-18, OVH bucket): policy created, app protected, first backup, replication and object copy completed |
 | S3-compatible: local-snapshot, disk-to-object, disk-to-disk | Dry-run only (same provider block as the fan-out) |
+| S3-compatible: server address in policies | Bare host name worked 2026-11-18 but returned HTTP 500 on 2026-12-15/16; `https://<host>` worked. The scripts now add `https://` (retest pending after the change) |
 | `--secondary-target` | Live (2026-12-03, S3-compatible 3-2-1-fanout, `rtp-a800-c01 \| patricu \| rtp_a800_02_NVME_SSD`) |
 | Weekly and monthly schedules, `--partial-backup` | Untested |
 | Listing policies (`list-k8s-policies.sh`) | Live (2026-12-07 and 2026-12-08), including the object target and secondary system columns |
@@ -55,6 +56,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | Verify first backup via CR annotations (`Protected`, `Failed`) | Live (2026-11-17) |
 | On-demand backup with `tridentctl-protect create backup ... --data-mover CBS` | Live (2026-11-17) |
 | Unprotect and delete an application in the Console | Observed (2026-11-17): delete is disabled while protected; deleting removes snapshots, backups and bucket objects |
+| Stale AppVault after deleting and recreating a target | Observed 2026-12-16: first backup blocked until the AppVault was reconciled with an annotation (see section 07 README) |
 | Several applications on one namespace | Accepted |
 | ONTAP cloud targets after deleting applications | Observed 2026-12-09: the targets the service had created for AWS buckets disappeared from the ONTAP system after the applications and AppVaults were deleted; the cause was not isolated |
 | Label selectors, VM apps (`virtual-machine-label-selector`), `--site-prefix` / `--policy-file` | Untested |

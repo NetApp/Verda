@@ -132,3 +132,5 @@ The `s3-compatible` scripts were written from the request body the Console UI se
 - On `arn:aws:s3:::netapp-backup-*/*`: the object-level actions (`s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, versions, tagging, retention, `s3:RestoreObject`, multipart).
 
 Do not attach the large policy for the Console agent's AWS role (EC2, CloudFormation, IAM) to this user: its access keys are stored in the Console and on the ONTAP system. Customer-managed KMS keys would need KMS permissions and are untested.
+
+**S3-compatible server address (2026-12-15/16):** the credential stores the server as a bare host name (`s3.rbx.io.cloud.ovh.net`). Creating policies with that bare name returned HTTP 500 for every policy type, while `https://s3.rbx.io.cloud.ovh.net` worked. On 2026-11-18 the bare name had still worked, so the Console changed in between. The `s3-compatible-*.sh` scripts now add `https://` when the address has no scheme; an address with `http://` or `https://` (for example from `S3COMPAT_SERVER_URL`) is sent as given. The other targets are unchanged.

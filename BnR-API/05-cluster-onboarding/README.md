@@ -24,6 +24,8 @@ curl --no-progress-meter -X POST \
 
 Save `OCCM_ID`, `CLIENT_ID` and `CLIENT_SECRET` for later use. **The client secret is only shown once.**
 
+If a credential with the name you want already exists, you cannot read its secret again. Create a new credential with a different name (for example `<cluster>-bnr`) and use that one for the cluster. Before you delete the old credential, check that the secret on the cluster (`occmauthcreds` in `trident-protect`) does not use its client ID, because deleting the credential in use disconnects the cluster. Observed 2026-12-16: the cluster used the new credential, and the old one was deleted afterwards (HTTP 204).
+
 ```bash
 export OCCM_ID="<occm_id>"
 export CLIENT_ID="<clientID>"
