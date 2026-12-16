@@ -35,7 +35,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | StorageGRID: all four types | Untested |
 | S3-compatible: 3-2-1-fanout | Live (2026-11-18, OVH bucket): policy created, app protected, first backup, replication and object copy completed |
 | S3-compatible: local-snapshot, disk-to-object, disk-to-disk | Dry-run only (same provider block as the fan-out) |
-| S3-compatible: server address in policies | Bare host name worked 2026-11-18 but returned HTTP 500 on 2026-12-15/16; `https://<host>` worked. The scripts now add `https://` (retest pending after the change) |
+| S3-compatible: server address in policies | Needs `https://<host>`: with the bare host name the script and the Console UI both returned HTTP 500 on 2026-12-16; with `https://` the script worked (policy and first backup). The scripts add `https://` (see section 06 README) |
 | `--secondary-target` | Live (2026-12-03, S3-compatible 3-2-1-fanout, `rtp-a800-c01 \| patricu \| rtp_a800_02_NVME_SSD`) |
 | Weekly and monthly schedules, `--partial-backup` | Untested |
 | Listing policies (`list-k8s-policies.sh`) | Live (2026-12-07 and 2026-12-08), including the object target and secondary system columns |

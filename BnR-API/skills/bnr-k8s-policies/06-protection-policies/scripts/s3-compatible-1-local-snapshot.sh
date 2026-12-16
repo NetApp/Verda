@@ -12,7 +12,7 @@
 #
 # Optional environment variables (default in parentheses; the wrapper sets these from its flags):
 #   S3COMPAT_CREDENTIAL_ID           S3-compatible credential ID; looked up from S3COMPAT_CRED_NAME unless set
-#   S3COMPAT_SERVER_URL              S3-compatible server address (storageServerUrl); looked up from S3COMPAT_CRED_NAME unless set. https:// is added if the address has no scheme
+#   S3COMPAT_SERVER_URL              S3-compatible server address (storageServerUrl); looked up from S3COMPAT_CRED_NAME unless set. https:// is added if the address has no scheme (S3COMPAT_ADD_SCHEME=false sends it as given)
 #   HOURLY_EVERY_HOURS           Hourly schedule: run every N hours (1)
 #   HOURLY_RETENTION             Hourly schedule: local snapshots to keep (3)
 #   DAILY_AT                     Daily schedule: time of day HH:MM (00:00)
@@ -115,13 +115,18 @@ if [ -z "${S3COMPAT_CREDENTIAL_ID:-}" ] || [ -z "${S3COMPAT_SERVER_URL:-}" ]; th
   fi
 fi
 
-# The Console accepts the server address as a URL: a bare host name (as the credential stores it)
-# made the policy call fail with HTTP 500 on 2026-12-15/16, while https://<host> worked. Add the
-# scheme when it is missing; an address that already has http:// or https:// is kept as given.
-case "$S3COMPAT_SERVER_URL" in
-  http://*|https://*) ;;
-  *) S3COMPAT_SERVER_URL="https://$S3COMPAT_SERVER_URL" ;;
-esac
+# The Console needs the server address as a URL: a bare host name (as the credential stores it, and
+# as the Console UI sends it) made the policy call fail with HTTP 500 on 2026-12-15/16 in the script
+# and in the UI, while https://<host> worked. Add the scheme when it is missing; an address that
+# already has http:// or https:// is kept as given.
+# Set S3COMPAT_ADD_SCHEME=false to send the address exactly as given (the Console UI sends
+# the bare host name).
+if [ "${S3COMPAT_ADD_SCHEME:-true}" = true ]; then
+  case "$S3COMPAT_SERVER_URL" in
+    http://*|https://*) ;;
+    *) S3COMPAT_SERVER_URL="https://$S3COMPAT_SERVER_URL" ;;
+  esac
+fi
 
 PROVIDER_BLOCK=$(cat <<JSON
 {"bucketName":"$S3COMPAT_BUCKET_NAME","storageServerUrl":"$S3COMPAT_SERVER_URL"}
