@@ -34,7 +34,7 @@ tridentctl-protect create schedule repl-wp --app wordpress --appvault SRC_VAULT 
 
 `templates/appmirrorrelationship.yaml` shows the resource (placeholders only), for when you prefer `kubectl apply`.
 
-The CLI equivalent of step 1 is `tridentctl-protect create amr NAME --source-app APP --source-app-id UID --source-app-vault V --destination-app-vault V --namespace-mapping SRC:DST --storage-class SC --recurrence-rule RULE -n DEST_NS --context DST` (run it with `--dry-run --output yaml` first). Check in the preview that `recurrenceRule` has two lines (DTSTART, RRULE): the lab passes the rule in double quotes with a literal `\n`, and nobody has verified how the CLI treats that.
+The CLI equivalent of step 1 is `tridentctl-protect create amr NAME --source-app APP --source-app-id UID --source-app-vault V --destination-app-vault V --namespace-mapping SRC:DST --storage-class SC --recurrence-rule RULE -n DEST_NS --context DST` (run it with `--dry-run --output yaml` first). Verified with `--dry-run --output yaml` (2026-12-16): the CLI renders `recurrenceRule` as two lines (DTSTART, RRULE) both for a real newline (`$'...\n...'`, what `amr-create.sh` passes) and for the lab's literal `\n` in double quotes. Still check it in the preview.
 
 ## Workflows
 
