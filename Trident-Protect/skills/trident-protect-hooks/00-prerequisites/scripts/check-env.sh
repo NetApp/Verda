@@ -3,7 +3,8 @@
 #
 # Checks: kubectl, jq, tridentctl-protect (required; version printed, --latest compares it with
 # the newest GitHub release), the kubectl context, the Trident Protect CRDs, the controller
-# in the Trident Protect namespace, and lists AppVaults, StorageClasses and
+# in the Trident Protect namespace (image tag; whether the Console connector is there; Trident
+# version), and lists AppVaults, StorageClasses and
 # VolumeSnapshotClasses. Changes nothing.
 #
 # Usage:  ./check-env.sh [--context CONTEXT] [--tp-namespace NS] [--latest]
@@ -64,6 +65,15 @@ case "$avail" in
   0/*|/*) miss "controller not available yet ($avail ready): wait and run again" ;;
   *) if [ "${avail%/*}" = "${avail#*/}" ]; then ok "controller ready ($avail)"; else miss "controller not fully available ($avail)"; fi ;;
 esac
+
+echo "Installed versions (information; the CLI and Trident Protect versions are independent)"
+img="$(kc get deploy trident-protect-controller-manager -n "$TP_SYSTEM_NS" -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)"
+echo "  Trident Protect controller image: ${img:-<unknown>}"
+if kc get deploy trident-protect-connector -n "$TP_SYSTEM_NS" >/dev/null 2>&1; then
+  echo "  trident-protect-connector present: the cluster is managed by NetApp Backup and Recovery (Console). Console owns its applications, policies, AppVault and schedules; backups must use the CBS data mover."
+fi
+tver="$(kc get tridentorchestrator -o jsonpath='{.items[0].status.version}' 2>/dev/null || true)"
+echo "  Trident (TridentOrchestrator status.version): ${tver:-<not found>}"
 
 echo "AppVaults"
 kc get "$(qual appvaults)" -n "$TP_SYSTEM_NS" 2>&1 | sed 's/^/  /' || true

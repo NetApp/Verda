@@ -51,7 +51,7 @@ if [ "$verb" = create ]; then
 else
   info "--- delete dry run ---"
   tridentctl-protect "$@" --dry-run
-  info "--- end of dry run ---"
+  info "--- end of dry run (nothing was deleted, even if the CLI said 'Successfully sent deletion request') ---"
 fi
 
 if [ "$YES" != 1 ]; then

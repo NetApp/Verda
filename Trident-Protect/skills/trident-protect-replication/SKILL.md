@@ -28,6 +28,9 @@ Read `references/conventions.md` first. The full procedure, prerequisites and li
 4. **Multi-step flows** (reverse resync, planned switch, failback) follow the README workflows in order; confirm each step. Never skip the pause of source schedules or the leftover-schedule cleanup.
 5. After a failover, tell the user the source application is not stopped and must not write too.
 
+## Not this skill
+ReplicateSnapshots and `create replicatesnapshotrestore` (Console schedules, restores from the bucket) are a different feature: use `trident-protect-restore`. This skill is about AppMirrorRelationships (SnapMirror between clusters).
+
 ## Guardrails
 
 - Data loss steps (`amr-reestablish.sh`, `--allow-older`) and downtime steps (`amr-shutdown-snapshot.sh`): spell out the consequence and get an explicit yes for that step.

@@ -34,6 +34,7 @@ Read `references/conventions.md` first. Flags are in `references/cli-reference.m
 
 ## Console-connected clusters
 If the cluster is managed by NetApp Backup and Recovery, backups must use `--data-mover CBS` and Kopia|Restic are rejected by the webhook; protection policies come from the Console and are assigned by annotation (see references/cli-reference.md); check `kubectl get deploy -n trident-protect` for `trident-protect-connector`. A CBS failure (`CBSRelationship ... could not be established`) is diagnosed in the Console job monitor and ONTAP EMS, not in the CLI. Never ask the user to disconnect the cluster from the Console without them deciding it; it changes their existing protection.
+Seen live on 26.11.0-console: the policy's Schedules have `granularity: Custom` with a `recurrenceRule` (no hour/minute fields), data mover CBS; Console schedules also create a ReplicateSnapshot per snapshot (`kubectl get replicatesnapshots.protect.trident.netapp.io -n NS`; restore with `create replicatesnapshotrestore`, see `trident-protect-restore`). Don't change or delete Console's objects. `backup-chains.sh` reports CBS backups as "CBS (no chain info)". `tridentctl-protect get exechook -A` only looked in `trident-protect`: use `kubectl get exechooks.protect.trident.netapp.io -A`.
 
 ## Guardrails
 

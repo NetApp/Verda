@@ -49,6 +49,10 @@ Never run a restore, a delete or a hook test the user did not ask for. Never del
 - Schedules: `--backup-retention 0` means no backups, `--snapshot-retention 0` means no kept snapshots. Both zero makes a schedule that does nothing: don't create it.
 - Qtree volumes: snapshot restores are not supported, backup restores are.
 
+## Console-connected clusters
+
+Check for `trident-protect-connector` in `trident-protect` (`check-env.sh` says so). On such a cluster NetApp Backup and Recovery owns: the AppVault (annotation `protect.trident.netapp.io/created-by: netapp-console`), applications with a policy (annotation `protect.trident.netapp.io/protection-state-policy-name`), their Schedules, Snapshots, Backups and ReplicateSnapshots, and the bucket. Don't change, delete, restore in place into, or create schedules for those; do tests in separate namespaces with objects named for the test. A restore into a new namespace creates an Application that Console lists as Unprotected; always pass `--destination-app-name`, and tell the user that deleting that Application leaves a "Removed" entry in the Console Inventory that only the Console UI can delete.
+
 ## Naming
 
 Lowercase letters, digits and hyphens, at most 63 characters; check it before you run. Give names a timestamp or purpose (`backup-shop-20261209-1741`) so they don't clash. For tests prefix names with something recognizable (`tpt-...`) so they are easy to find and clean up. Placeholders in angle brackets (`<name>`) must never end up literally in a name.

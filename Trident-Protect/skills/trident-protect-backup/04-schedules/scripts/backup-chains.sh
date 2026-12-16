@@ -16,6 +16,10 @@
 # backup starts a new folder kopia_YYYYMMDD_HHMMSS and sets REPO-TS to that timestamp. Later
 # incrementals follow the newest repository path.
 #
+# Backups made with the CBS data mover (NetApp Backup and Recovery, Console-connected clusters)
+# carry no repository information in the CR: TYPE shows "CBS (no chain info)" for them. Chains are
+# a Kopia/Restic concept; whether a CBS restore needs earlier backups is not visible here.
+#
 # Read-only. Never delete repositories by hand in the bucket: every backup of the chain
 # needs its repository, and restores of them fail without it.
 set -euo pipefail
@@ -42,13 +46,14 @@ if [ "$ALLNS" = 1 ]; then json=$(kc get "$(qual backups)" -A -o json); else json
 printf '%s' "$json" | jq -r --arg app "$APP" '
   [.items[] | select($app == "" or .spec.applicationRef == $app)
    | {ns:.metadata.namespace, name:.metadata.name, app:(.spec.applicationRef // "-"), created:(.metadata.creationTimestamp // ""),
-      state:(.status.state // "-"), ann:(.metadata.annotations["protect.trident.netapp.io/full-backup"] // ""),
+      state:(.status.state // "-"), dm:(.spec.dataMover // ""), ann:(.metadata.annotations["protect.trident.netapp.io/full-backup"] // ""),
       paths:([.status.progress.volumeBackups[]?.repositoryPath // empty]), ts:(.status.latestRepositoryTimestamp // "-")}]
   | sort_by(.created) as $all
   | ($all | map(. as $b | $b.paths[] | {p:., n:$b.name}) | group_by(.p) | map({key:.[0].p, value:.[0].n}) | from_entries) as $first
   | $all[]
   | . as $b
-  | (if $b.ann == "true" then "full"
+  | (if $b.dm == "CBS" then "CBS (no chain info)"
+     elif $b.ann == "true" then "full"
      elif ($b.paths | length) > 0 and ($b.paths | all(. as $x | $first[$x] == $b.name)) then "full (baseline)"
      elif ($b.paths | length) == 0 then "unknown"
      else "incremental" end) as $t
