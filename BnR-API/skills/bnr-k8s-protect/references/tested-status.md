@@ -32,16 +32,19 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | ONTAP S3: local-snapshot, disk-to-object, disk-to-disk, 3-2-1-fanout | Live (2026-11-16) |
 | AWS: all four types | Live (2026-11-17). Secondary-system types were created while the secondary ONTAP was unreachable: creation does not check reachability |
 | Azure: all four types | Live (2026-10-29), not retested with Trident Protect 100.2610.1 |
-| StorageGRID: all four types | Untested |
+| StorageGRID: all four types | SaaS: untested. NetApp Console local 5.1.0 (2026-12-17): live, all four types, with the credential and bucket lookups |
 | S3-compatible: 3-2-1-fanout | Live (2026-11-18, OVH bucket): policy created, app protected, first backup, replication and object copy completed |
 | S3-compatible: local-snapshot, disk-to-object, disk-to-disk | Dry-run only (same provider block as the fan-out) |
 | S3-compatible: server address in policies | Needs `https://<host>`: with the bare host name the script and the Console UI both returned HTTP 500 on 2026-12-16; with `https://` the script worked (policy and first backup). The scripts add `https://` (see section 06 README) |
-| `--secondary-target` | Live (2026-12-03, S3-compatible 3-2-1-fanout, `rtp-a800-c01 \| patricu \| rtp_a800_02_NVME_SSD`) |
-| Weekly and monthly schedules, `--partial-backup` | Untested |
+| `--secondary-target`, `--list-secondary-targets` | Live (2026-12-03, S3-compatible 3-2-1-fanout, `rtp-a800-c01 \| patricu \| rtp_a800_02_NVME_SSD`) |
+| Weekly and monthly schedules | Live (2026-12-17, ONTAP S3 3-2-1-fanout, `--weekly --monthly`) |
+| `--partial-backup true`, custom retention flags | Untested |
 | Listing policies (`list-k8s-policies.sh`) | Live (2026-12-07 and 2026-12-08), including the object target and secondary system columns |
 | AWS disk-to-object, chart `100.2611.0-console` | Live (2026-12-09): bucket created with `create-aws-s3-bucket.sh` in `eu-central-1`, policy and app created through the skills, `Protected` after about 4 minutes, scheduled hourly incremental completed; repeated with a bucket created in the AWS console, the service created the ONTAP cloud target itself. Earlier failure 2026-12-03/04 (AppVault with the global S3 endpoint, no backup started) was caused by missing IAM permissions, not by the region or the script payload. Related ticket ASTRACTL-38714 (the UI lists no AWS backup targets for policies) was not rechecked. See "AWS IAM permissions" in `06-protection-policies/README.md` |
-| Deleting a policy that no application uses (`delete-k8s-policy.sh`) | Live (2026-11-17, HTTP 204) |
+| Deleting a policy that no application uses (`delete-k8s-policy.sh`) | Live (2026-11-17, HTTP 204; again 2026-12-17 on SaaS and NetApp Console local) |
 | Deleting a policy that is still assigned to an application | Untested; delete or unprotect the applications first |
+| NetApp Console local 5.1.0 (build 8561): ONTAP S3 and StorageGRID, all four types, create, list, delete | Live (2026-12-17) with a user token (a service-account token was refused on the lookup routes). `CONSOLE_API` is the host root; `AGENT_ID` is read from `GET /system/about` when unset; `CURL_OPTS` for the certificate. Azure, AWS and S3-compatible untested on NetApp Console local |
+| HTML instead of JSON (wrong `CONSOLE_API`) | Scripts stop with a hint (tested against a stub, 2026-12-17) |
 
 ## Applications (skill `bnr-k8s-protect`)
 

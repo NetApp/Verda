@@ -55,10 +55,14 @@ args=(-s -w '\n%{http_code}' -X DELETE
   -H "Authorization: Bearer $ACCESS_TOKEN" -H "X-Account-Id: $ACCOUNT_ID" -H 'Accept: application/json')
 [ -z "${AGENT_ID:-}" ] || args+=(-H "X-Agent-Id: $AGENT_ID")
 
-out=$(curl "${args[@]}" "$POLICY_URL") \
+out=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} "${args[@]}" "$POLICY_URL") \
   || { echo "ERROR: request failed" >&2; exit 1; }
 code="${out##*$'\n'}"; body="${out%$'\n'*}"
 if [[ "$code" =~ ^2 ]]; then
+  if [ -n "$body" ] && ! printf '%s' "$body" | jq . >/dev/null 2>&1; then
+    echo "ERROR: DELETE returned HTTP $code but not JSON, so the policy was probably not deleted. $BNR_API_HINT" >&2
+    printf '%s\n' "$body" | head -c 300 >&2; echo >&2; exit 1
+  fi
   echo "Deleted policy $policy_id (HTTP $code)"
   [ -z "$body" ] || printf '%s\n' "$body" | jq . 2>/dev/null || printf '%s\n' "$body"
 else

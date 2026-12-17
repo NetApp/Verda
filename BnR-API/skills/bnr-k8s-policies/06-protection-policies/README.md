@@ -37,7 +37,7 @@ Only `--policy-name` is mandatory on the command line. Everything else comes fro
 
 ## Required variables
 
-All combinations need `CONSOLE_API` (optional, defaults to `https://cloudmanager.cloud.netapp.com`), `ACCOUNT_ID`, `AGENT_ID` and `ACCESS_TOKEN`. `BEARER_TOKEN`, `ORG_ID` and `API_HOST` are accepted as aliases for `ACCESS_TOKEN`, `ACCOUNT_ID` and `CONSOLE_API`. In addition:
+All combinations need `CONSOLE_API` (optional, defaults to `https://cloudmanager.cloud.netapp.com`), `ACCOUNT_ID`, `AGENT_ID` (on NetApp Console local deployment optional, see below) and `ACCESS_TOKEN`. `CURL_OPTS` adds options to the curl calls, for example `-k` for a self-signed certificate. `BEARER_TOKEN`, `ORG_ID` and `API_HOST` are accepted as aliases for `ACCESS_TOKEN`, `ACCOUNT_ID` and `CONSOLE_API`. In addition:
 
 | Target | Variables |
 | ------ | --------- |
@@ -102,6 +102,31 @@ curl -sS "${CONSOLE_API}/backup-recovery/organizations/${ACCOUNT_ID}/v1/workload
 
 The call returns an array of all policies. The create call returns the new `policyId`, which you can also use with `delete-k8s-policy.sh`. The policy also appears in the Console under Backup and Recovery, Kubernetes, Policies.
 
+## NetApp Console local deployment (NCL)
+
+The policy scripts also work against a NetApp Console local deployment instead of the SaaS Console. Differences:
+
+| Topic | SaaS | NCL |
+| ----- | ---- | --- |
+| `CONSOLE_API` | `https://cloudmanager.cloud.netapp.com` (default) or `https://api.bluexp.netapp.com` | `https://<host>`, the host root. Do not append the path of the web app (for example `/unified-backup-restore`): it returns an HTML page, not the API |
+| Access token | Refresh token exchanged at Auth0 (`bnr_renew_token`) | `POST https://<host>/oauth/token` with a local user (`grant_type: password`) |
+| Token type | Any | Use a **user token**. A service-account token was refused (403) on the lookup routes in our test |
+| `AGENT_ID` | Console agent ID | The instance's agent ID, returned by `GET <host>/system/about` (field `agentId`). The scripts read it from there when `AGENT_ID` is unset. A dummy value returns empty credential lists |
+| Certificate | Public CA | Often an internal CA: set `CURL_OPTS="--cacert <ca.pem>"`. `CURL_OPTS=-k` skips verification and is for tests only |
+
+```bash
+export CONSOLE_API="https://<host>"
+read -r -s -p "password: " NCL_PW; echo
+export ACCESS_TOKEN=$(curl -sS -X POST "${CONSOLE_API}/oauth/token" -H 'Content-Type: application/json' \
+  -d "$(jq -n --arg u "<username>" --arg p "$NCL_PW" '{grant_type:"password",username:$u,password:$p}')" | jq -r .access_token)
+echo "${#ACCESS_TOKEN} characters"   # a token has well over 100; 4 means the call failed
+export ACCOUNT_ID="<organization_id>"
+# AGENT_ID is looked up automatically. To set it yourself:
+# export AGENT_ID=$(curl -sS "${CONSOLE_API}/system/about" -H "Authorization: Bearer ${ACCESS_TOKEN}" | jq -r .agentId)
+```
+
+Then run the same commands as above. If a call returns a page of HTML instead of JSON, the scripts stop and say so: check `CONSOLE_API`.
+
 ## Tested with
 
 Tested live against the targets and policy types below, with the Console as of 2026-10-29 and Trident Protect 26.06.
@@ -118,7 +143,9 @@ Retested live on 2026-11-16 for ONTAP S3 (all four policy types) with Trident Pr
 
 AWS S3 (all four policy types) was retested live on 2026-11-17 against a bucket created with `create-aws-s3-bucket.sh`. For `disk-to-disk` and `3-2-1-fanout` the secondary ONTAP system was still on the canvas but not reachable from the agent: the API accepted the policies anyway, so reachability is not checked when a policy is created; a problem would show up when the first backup runs.
 
-Request bodies for all combinations were compared with the payloads the Console UI sends. Weekly and monthly schedules, `--secondary-target` and `--partial-backup` are untested against a live system.
+Request bodies for all combinations were compared with the payloads the Console UI sends. Weekly and monthly schedules (`--weekly --monthly`, ONTAP S3 3-2-1 fan-out) and `--secondary-target` were tested live on 2026-12-17 against the Console release of 17 November 2026, with `CONSOLE_API` set to `https://cloudmanager.cloud.netapp.com`. `--partial-backup true` and custom retention flags are untested against a live system.
+
+**NetApp Console local deployment (NCL) 5.1.0, build 8561, tested 2026-12-17:** ONTAP S3 (`sm_s3_user`) and StorageGRID with all four policy types: create, list, delete, and the credential, bucket and secondary-system lookups, with a user token. For StorageGRID, `storageGridID` is the credential's `credential_uuid`, which matches the request body the NCL UI sends. Azure, AWS and S3-compatible on NCL are untested. The scripts do not assign policies to applications, so Trident Protect is not involved in these tests.
 
 The `s3-compatible` scripts were written from the request body the Console UI sent for a 3-2-1 fan-out policy (provider `generic-s3`, bucket and server address only, no credential ID). `--dry-run` bodies were checked against it. Live test 2026-11-18 with an OVH Object Storage bucket (`s3.rbx.io.cloud.ovh.net`): `3-2-1-fanout` returned a `policyId` and the response contained the same `generic-s3` blocks (the API added `connectorID`). The other three types use the same provider block but were not run live. A first backup with this policy then completed (snapshot, replication to the secondary ONTAP system and the copy to the OVH bucket; app `Protected`, about 8 minutes for a small namespace).
 

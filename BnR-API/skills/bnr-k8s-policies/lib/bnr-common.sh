@@ -2,6 +2,13 @@
 # Shared helpers for the BnR-API examples. Source this file:  source ../../lib/bnr-common.sh
 # Requires: curl, jq
 
+# Extra curl options for the calls made through api_get and the 06-protection-policies scripts,
+# for example CURL_OPTS="-k" for the self-signed certificate of a NetApp Console local
+# deployment (NCL), or CURL_OPTS="--cacert ca.pem". Split into words once.
+read -r -a CURL_ARGS <<< "${CURL_OPTS:-}"
+
+BNR_API_HINT="Check CONSOLE_API: it must be the API host (on NetApp Console local deployment the host root, not the web app's path)."
+
 # Abort with a message if any of the named variables is unset or empty.
 require_env() {
   local missing=0 v
@@ -58,7 +65,7 @@ api_get() {
     -H "Accept: application/json")
   [ -z "${ACCOUNT_ID:-}" ] || args+=(-H "x-account-id: ${ACCOUNT_ID}")
   [ -z "${2:-}" ] || args+=(-H "$2")
-  curl "${args[@]}"
+  curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} "${args[@]}"
 }
 
 # Accept the alternative variable names (BEARER_TOKEN, ORG_ID, API_HOST) and
@@ -98,5 +105,44 @@ api_get_or_die() {
     [ -z "$body" ] || printf '%s\n' "$body" >&2
     exit 1
   }
+  bnr_require_json "GET ${CONSOLE_API}$1" "$body"
   printf '%s' "$body"
+}
+
+# Stop with a hint if BODY is not JSON, for example the HTML page of the Console web app that some
+# front ends return with HTTP 200 for a path that is not an API route.
+# Usage: bnr_require_json "GET <url>" "$body"
+bnr_require_json() {
+  printf '%s' "$2" | jq . >/dev/null 2>&1 && return 0
+  echo "ERROR: $1 returned a response that is not JSON. $BNR_API_HINT" >&2
+  printf '%s\n' "$2" | head -c 300 >&2; echo >&2
+  exit 1
+}
+
+# Pretty-print a JSON response read from stdin; stop with a hint if it is not JSON.
+bnr_show_json() {
+  local body; body=$(cat)
+  printf '%s' "$body" | jq . 2>/dev/null && return 0
+  echo "ERROR: the server did not return JSON. $BNR_API_HINT" >&2
+  printf '%s\n' "$body" | head -c 300 >&2; echo >&2
+  exit 1
+}
+
+# NetApp Console local deployment (NCL) has no Console agent. The instance reports its own
+# agent ID at GET /system/about (field agentId). If AGENT_ID is not set, read it from there.
+# Silent when the lookup returns nothing (SaaS, expired token, ...): the caller's own check for
+# the missing variable then reports it. Call it after bnr_env_aliases.
+bnr_resolve_agent_id() {
+  [ -z "${AGENT_ID:-}" ] || return 0
+  { [ -n "${ACCESS_TOKEN:-}" ] && [ -n "${CONSOLE_API:-}" ]; } || return 0
+  local body id
+  body=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -s -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+        "${CONSOLE_API}/system/about" 2>/dev/null) || body=""
+  id=$(printf '%s' "$body" | jq -r '.agentId // empty' 2>/dev/null) || id=""
+  if [ -n "$id" ]; then
+    export AGENT_ID="$id"
+  else
+    echo "WARNING: could not read agentId from ${CONSOLE_API}/system/about (no usable JSON response). Set AGENT_ID, or check CONSOLE_API, ACCESS_TOKEN and CURL_OPTS. The agent lookup only works on NetApp Console local; on SaaS set AGENT_ID." >&2
+  fi
+  return 0
 }
