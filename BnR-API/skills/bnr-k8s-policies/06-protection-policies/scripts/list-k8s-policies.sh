@@ -32,11 +32,13 @@ args=(-sS --fail-with-body
   -H "Accept: application/json")
 [ -z "${AGENT_ID:-}" ] || args+=(-H "X-Agent-Id: ${AGENT_ID}")
 
-body=$(curl "${args[@]}") || {
+body=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} "${args[@]}") || {
   echo "ERROR: listing policies failed (a 401 means the access token expired: run bnr_renew_token)" >&2
   [ -z "${body:-}" ] || printf '%s\n' "$body" >&2
   exit 1
 }
+
+bnr_require_json "GET policies" "$body"
 
 if $as_json; then
   printf '%s\n' "$body" | jq .

@@ -57,7 +57,7 @@
 #                                 (or env SECONDARY_TARGET) names the whole choice as the UI drop-down
 #                                 shows it, e.g. "BlueXPWEPerfStage2 | svm_BlueXPWEPerfStage2 | aggr1".
 #                                 It replaces TARGET_SYSTEM_NAME, TARGET_SVM and TARGET_AGGREGATE.
-#   --list-secondary-targets      print the available entries (needs ACCOUNT_ID, AGENT_ID, ACCESS_TOKEN)
+#   --list-secondary-targets      print the available entries (needs ACCOUNT_ID, AGENT_ID, ACCESS_TOKEN; AGENT_ID is looked up on NCL)
 # Either way, the cluster ID and SVM UUID are looked up, unless you set TARGET_CLUSTER_ID /
 # TARGET_STORAGE_SYSTEM_UUID yourself.
 #
@@ -99,6 +99,7 @@ script_for() {  # $1=target $2=type
 die() { echo "ERROR: $*" >&2; echo "Run '$(basename "$0") --help' for usage." >&2; exit 1; }
 
 list_secondary_targets() {
+  bnr_resolve_agent_id   # NetApp Console local deployment: agent ID from /system/about
   require_env ACCOUNT_ID AGENT_ID ACCESS_TOKEN
   CBS="/account/$ACCOUNT_ID/providers/cloudmanager_cbs/api"
   wes=$(api_get_or_die "$CBS/v1/working-environment")
@@ -207,7 +208,7 @@ fi
 # --- resolve copy-retention precedence --------------------------------------
 # specific CLI option > --replica- CLI shorthand > specific env var > REPLICA_<P>_RETENTION env var
 for p in "${PERIODS[@]}"; do
-  P="$(printf '%s' "$p" | tr 'a-z' 'A-Z')"
+  P="$(printf '%s' "$p" | tr '[:lower:]' '[:upper:]')"
   s="cli_sec_$p"; o="cli_obj_$p"; r="cli_rep_$p"
   sv="SECONDARY_${P}_RETENTION"; ov="OBJECT_${P}_RETENTION"; rv="REPLICA_${P}_RETENTION"
   sec="${!s:-${!r:-${!sv:-${!rv:-}}}}"
@@ -255,10 +256,10 @@ if [ -n "${RETRY_AFTER:-}" ]; then
 fi
 
 for p in "${PERIODS[@]}"; do
-  P="$(printf '%s' "$p" | tr 'a-z' 'A-Z')"
+  P="$(printf '%s' "$p" | tr '[:lower:]' '[:upper:]')"
   for kind in SECONDARY OBJECT; do
     v="${kind}_${P}_RETENTION"
-    check_int "$v" "the $(printf '%s' "$kind" | tr 'A-Z' 'a-z') $p retention"
+    check_int "$v" "the $(printf '%s' "$kind" | tr '[:upper:]' '[:lower:]') $p retention"
   done
 done
 if [ -n "${SECONDARY_WEEKLY_RETENTION:-}${OBJECT_WEEKLY_RETENTION:-}" ] && [ "${WEEKLY_ENABLED:-false}" != true ]; then

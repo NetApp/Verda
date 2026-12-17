@@ -53,6 +53,7 @@ set -euo pipefail
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 bnr_env_aliases
+bnr_resolve_agent_id
 
 # --- command line: --policy-name is mandatory (an exported POLICY_NAME is ignored) ---
 POLICY_NAME=""
@@ -197,12 +198,12 @@ post_policy() {
     jq .
     echo "Dry run. No policy was created." >&2
   else
-    curl -s -X POST "$POLICIES_URL" \
+    curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -s -X POST "$POLICIES_URL" \
       -H "Authorization: Bearer $ACCESS_TOKEN" \
       -H "X-Account-Id: $ACCOUNT_ID" \
       -H 'Accept: application/json' \
       -H 'Content-Type: application/json' \
-      -d @- | jq .
+      -d @- | bnr_show_json
   fi
 }
 post_policy <<EOF

@@ -2,7 +2,7 @@
 
 > **Experimental.** These skills are still experimental. They drive scripts that create and delete real cloud resources. Use a test account or non-production resources first, review every dry run, and see `_shared/tested-status.md` for what has been verified.
 
-> **NetApp Console local:** The skills and the scripts they use have **not been tested with NetApp Console local** (private mode) yet. Using them there might require changes, for example to the API endpoint, the authentication flow or the available API calls.
+> **NetApp Console local:** Only the protection policy scripts of the `bnr-k8s-policies` skill (create, list and delete with ONTAP S3 and StorageGRID) have been tested with NetApp Console local 5.1.0; see `_shared/tested-status.md`. The other skills and scripts have **not been tested with NetApp Console local** yet. Using them there might require changes, for example to the API endpoint, the authentication flow or the available API calls.
 
 Three skills built on the scripts and docs of the numbered BnR-API sections:
 
