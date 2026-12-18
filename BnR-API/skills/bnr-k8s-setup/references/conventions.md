@@ -12,10 +12,21 @@ The scripts are bash with `curl` and `jq`. They call the NetApp Console API (`ht
 - Some shells start every command in a fresh environment, so variables set in one command are gone in the next. Source the user's environment file in the same command: `source <env file> && ./script.sh ...`.
 - Scripts are meant to be run from their own `scripts/` folder (`cd` there first). They find `lib/bnr-common.sh` relative to themselves.
 
+## NetApp Console local (NCL)
+
+A NetApp Console local deployment (NCL) is a customer-hosted Console without Auth0 and without a Console agent. Ask early whether the user works on SaaS (`cloudmanager.cloud.netapp.com`) or on NCL, and then follow these rules:
+
+- **`CONSOLE_API`** is the host root, `https://<host>`. The web app's path (for example `/unified-backup-restore`) returns HTML, and the scripts stop with a hint.
+- **Sign-in** uses a Console user, not a refresh token: the user sets `NCL_USERNAME` and `NCL_PASSWORD` in their own env file, and `bnr_renew_token` (see `00-authentication/env.sh.example`) gets the token, valid about 6 hours. A service-account token was refused on some lookup routes, so ask for a user. Never ask for the password in chat. If the token call fails, the script prints the server's reason (for example `Invalid user credentials`).
+- **`AGENT_ID` stays unset.** The scripts read the instance's own agent ID from `GET ${CONSOLE_API}/system/about`. A made-up agent ID does not fail, it returns empty credential lists.
+- **Certificates** are often internal: the user sets `CURL_OPTS="--cacert <ca.pem>"` (`-k` only for a quick test). Every script honors it.
+- **`discover.sh` does not work** (no `/tenancy` routes). Ask the user for `ACCOUNT_ID` and skip discovery.
+- **Tested on NCL** (see `references/tested-status.md`): sign-in, the list scripts, S3-compatible, ONTAP S3 and StorageGRID policies, S3-compatible credential and bucket. **Untested on NCL:** Azure and AWS, creating and protecting applications, `list-buckets.sh` for AWS without `--aws-account-id` (the account lookup is probably not available). Say so, dry-run first.
+
 ## Secrets
 
 - Never ask the user to paste a refresh token, access token, client secret, cloud access key or password into the chat. Ask them to set it in their shell or env file, and check only that it is set (for example `echo "${#ACCESS_TOKEN} characters"`).
-- Never print `ACCESS_TOKEN`, `REFRESH_TOKEN`, `CLIENT_SECRET`, `SECRETKEY`, `AWS_SECRET_ACCESS_KEY`, `CLUSTER_PASSWORD`. Scripts redact secrets in `--dry-run`; keep it that way and don't work around it.
+- Never print `ACCESS_TOKEN`, `REFRESH_TOKEN`, `NCL_PASSWORD`, `CLIENT_SECRET`, `SECRETKEY`, `AWS_SECRET_ACCESS_KEY`, `CLUSTER_PASSWORD`. Scripts redact secrets in `--dry-run`; keep it that way and don't work around it.
 - List calls return access key IDs in full (ONTAP S3 credentials, AWS credentials). Mask them when you summarize ("GYTW...") and don't repeat them in files.
 - `ACCESS_TOKEN` expires. On a 401 run `bnr_renew_token` (defined in the user's env file, see `00-authentication/env.sh.example`) and retry once.
 
@@ -23,12 +34,13 @@ The scripts are bash with `curl` and `jq`. They call the NetApp Console API (`ht
 
 | Variable | Meaning |
 | --- | --- |
-| `CONSOLE_API` | API host, default `https://cloudmanager.cloud.netapp.com` (alias `API_HOST`) |
+| `CONSOLE_API` | API host, default `https://cloudmanager.cloud.netapp.com` (alias `API_HOST`); on NetApp Console local the host root `https://<host>` |
 | `ACCOUNT_ID` | Console organization ID, a UUID (alias `ORG_ID`) |
 | `WORKSPACE_ID` | Workspace, shown as "Project" in the newer UI (aliases `TENANT_ID`, `PROJECT_ID`) |
-| `AGENT_ID` | Console agent ID |
+| `AGENT_ID` | Console agent ID (on NetApp Console local leave it unset: it is read from `/system/about`) |
 | `AGENT_IP`, `AGENT_URL` | Agent address (not discoverable through the API) |
-| `ACCESS_TOKEN` | Bearer token from `REFRESH_TOKEN` (alias `BEARER_TOKEN`) |
+| `ACCESS_TOKEN` | Bearer token from `REFRESH_TOKEN`, or from `NCL_USERNAME` and `NCL_PASSWORD` on NetApp Console local (alias `BEARER_TOKEN`) |
+| `CURL_OPTS` | Extra curl options for every script, for example `--cacert <ca.pem>` |
 
 Never guess an ID. If the user has several accounts, workspaces or agents, list them (`01-account-discovery/scripts/discover.sh`) and ask which one. A workspace can have several agents.
 

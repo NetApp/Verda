@@ -11,11 +11,11 @@ Bundled bash scripts in `06-protection-policies/scripts/`. The backup target (cr
 
 Read `references/conventions.md` first (secrets, protocol, naming; the agent ID is not the agent name) and check `references/tested-status.md` for what is proven. Full option list: `06-protection-policies/README.md`.
 
-Run from `06-protection-policies/scripts/`. Needs `ACCOUNT_ID`, `AGENT_ID`, `ACCESS_TOKEN` (renew with `bnr_renew_token` on 401).
+Run from `06-protection-policies/scripts/`. Needs `ACCOUNT_ID`, `AGENT_ID`, `ACCESS_TOKEN` (renew with `bnr_renew_token` on 401). On NetApp Console local leave `AGENT_ID` unset (read from `/system/about`) and see the NCL section of the conventions.
 
 ## Workflow
 
-1. **List existing policies**: `./list-k8s-policies.sh` (`--json` for full objects). Check the name is free. This script was tested with a mocked API only; the underlying call is live-tested.
+1. **List existing policies**: `./list-k8s-policies.sh` (`--json` for full objects). Check the name is free. Live-tested on SaaS and on NetApp Console local.
 2. **Choose** target (`azure | aws | ontap-s3 | sgws | s3-compatible`) and type:
    - `local-snapshot`: snapshots on the cluster only
    - `disk-to-object`: snapshots plus backups to object storage
@@ -28,7 +28,7 @@ Run from `06-protection-policies/scripts/`. Needs `ACCOUNT_ID`, `AGENT_ID`, `ACC
 6. **Confirm, then create** without `--dry-run`. Report the returned `policyId`.
 7. **Verify**: `./list-k8s-policies.sh` shows the new policy.
 
-Schedule and retention flags: `--hourly-every/--hourly-retention`, `--daily-at/--daily-retention`, `--weekly` (+ `--weekly-day/-at/-retention`), `--monthly` (+ `--monthly-day/-at/-retention`), `--secondary-<period>-retention`, `--object-<period>-retention`, `--replica-<period>-retention`, `--retry-count`, `--retry-after`, `--partial-backup`. Weekly, monthly, `--secondary-target` and `--partial-backup` are untested live: say so and dry-run first. StorageGRID policies are untested; S3-compatible is tested for 3-2-1-fanout only. S3-compatible policy calls need the server address as `https://<host>`: the script adds it, because a bare host name returned HTTP 500 in the script and in the Console UI on 2026-12-16. Don't set `S3COMPAT_ADD_SCHEME=false`. If a call returns HTTP 500, show the server's error text and check the address form first.
+Schedule and retention flags: `--hourly-every/--hourly-retention`, `--daily-at/--daily-retention`, `--weekly` (+ `--weekly-day/-at/-retention`), `--monthly` (+ `--monthly-day/-at/-retention`), `--secondary-<period>-retention`, `--object-<period>-retention`, `--replica-<period>-retention`, `--retry-count`, `--retry-after`, `--partial-backup`. Weekly, monthly, `--secondary-target`, `--partial-backup`, `--retry-*` and the hourly, daily and object retention flags are live-tested; `--secondary-*-retention` and `--replica-*-retention` are not. StorageGRID policies are tested on NetApp Console local but not on SaaS. S3-compatible policies are tested for all four types on NetApp Console local and for 3-2-1-fanout on SaaS. Azure and AWS are untested on NetApp Console local. S3-compatible policy calls need the server address as `https://<host>`: the script adds it, because a bare host name returned HTTP 500 in the script and in the Console UI on 2026-12-16. Don't set `S3COMPAT_ADD_SCHEME=false`. If a call returns HTTP 500, show the server's error text and check the address form first.
 
 ## Deleting
 
