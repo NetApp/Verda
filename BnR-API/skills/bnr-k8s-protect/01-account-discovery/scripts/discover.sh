@@ -56,6 +56,7 @@ tenancy_get() {
     -H "Accept: application/json") || {
     echo "ERROR: GET ${CONSOLE_API}$1 failed (a 401 means the access token expired: run bnr_renew_token)" >&2
     [ -z "${body}" ] || printf '%s\n' "${body}" >&2
+    bnr_hint_if_not_json "${body:-}"
     exit 1
   }
   bnr_require_json "GET ${CONSOLE_API}$1" "${body}"

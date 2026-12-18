@@ -27,6 +27,7 @@ body=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -sS --fail-with-body --location \
   -H "Authorization: Bearer ${ACCESS_TOKEN}") || {
   echo "ERROR: listing clusters failed (a 401 means the access token expired: run bnr_renew_token)" >&2
   [ -z "${body:-}" ] || printf '%s\n' "$body" >&2
+  bnr_hint_if_not_json "${body:-}"
   exit 1
 }
 bnr_require_json "GET clusters" "$body"

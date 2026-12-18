@@ -1,6 +1,6 @@
 # What has been tested
 
-Status as of 2026-12-09, from live tests against a NetApp Console account with an OpenShift cluster (`pu-ocp1`), Trident Protect `100.2610.1-console` and `100.2611.0-console`, an ONTAP S3 server, an Azure storage account and an AWS account. "Live" means run against the real Console API. The section READMEs hold the details and dates.
+Status as of 2026-12-18, from live tests against a NetApp Console account with an OpenShift cluster (`pu-ocp1`), Trident Protect `100.2610.1-console` and `100.2611.0-console`, an ONTAP S3 server, an Azure storage account and an AWS account. "Live" means run against the real Console API. The section READMEs hold the details and dates.
 
 Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test result changes.
 
@@ -8,19 +8,20 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 
 | Area | Status |
 | --- | --- |
-| Refresh token to access token, `bnr_renew_token` | Live |
+| Refresh token to access token, `bnr_renew_token` | Live (again 2026-12-18 after the NetApp Console local changes; the NetApp Console local sign-in with `NCL_USERNAME` and `NCL_PASSWORD` is untested) |
 | Account discovery (`discover.sh`) | Live. Agent names (`list-connectors`): live 2026-12-03. Accounts with non-UUID IDs (`account-xxxx`) untested for Backup and Recovery |
 | Credential: ONTAP S3 | Live (`create-s3-credential.sh`, returns a job ID) |
 | Credential: Azure | Live (2026-11-11) |
 | Credential: AWS | Live (2026-11-17, HTTP 200, no job ID). `--wait` not run. The IAM user needs more than the basic backup permissions: see "AWS IAM permissions" in `06-protection-policies/README.md` |
-| Credential: S3-compatible | Live (2026-10-28; again 2026-12-03 with `--wait`) |
+| Credential: S3-compatible | Live (2026-10-28; again 2026-12-03 with `--wait`; 2026-12-18, HTTP 201 with a job ID, then listed). One credential per backup target endpoint: delete an existing one for the same endpoint in the Console first |
 | Credential: StorageGRID | Untested |
 | Deleting credentials | No API example; use the Console UI |
 | Add ONTAP cluster to canvas | `--dry-run` only (2026-11-13); live add not repeated |
 | Bucket: ONTAP S3 | Live (2026-11-13). The call creates the bucket on the ONTAP S3 server |
 | Bucket: AWS S3 | Live (2026-11-17 and 2026-11-18 with the `netapp-backup-` prefix; 2026-12-07 in `us-east-1` and 2026-12-09 in `eu-central-1`, both with `--wait`); tags tested 2026-10-30. `--list-regions` needs `ec2:DescribeRegions` on the IAM user |
 | Storage account: Azure | Live (2026-10-28, not retested) |
-| Bucket: S3-compatible | Live (2026-10-28; again 2026-12-03 with `--wait`) |
+| Bucket: S3-compatible | Live (2026-10-28; again 2026-12-03 with `--wait`; 2026-12-18 with `--wait`, OVH Object Storage) |
+| `CURL_OPTS`, stop on non-JSON responses and `AGENT_ID` lookup in sections 01-05 and 07 | Stub-tested 2026-12-17. SaaS live 2026-12-18 (Console release of 17 December 2026): `bnr_renew_token`, `discover.sh`, `list-clusters.sh`, `list-buckets.sh`, `list-k8s-apps.sh`, `create-s3-credential.sh`, `create-s3-compatible-bucket.sh`, `create-app-API.sh`. NetApp Console local: untested |
 | Bucket: StorageGRID | Untested |
 | Object lock (any provider), customer-managed KMS keys | Untested |
 | OCCM credential, Trident Protect install, cluster `connected` | Live (2026-11-16 with chart `100.2610.1-console`, 2026-12-02 with `100.2611.0-console`). Install can fail on a leftover webhook configuration (see section 05 README) |
@@ -33,7 +34,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | AWS: all four types | Live (2026-11-17). Secondary-system types were created while the secondary ONTAP was unreachable: creation does not check reachability |
 | Azure: all four types | Live (2026-10-29), not retested with Trident Protect 100.2610.1 |
 | StorageGRID: all four types | SaaS: untested. NetApp Console local 5.1.0 (2026-12-17): live, all four types, with the credential and bucket lookups |
-| S3-compatible: 3-2-1-fanout | Live (2026-11-18, OVH bucket): policy created, app protected, first backup, replication and object copy completed |
+| S3-compatible: 3-2-1-fanout | Live (2026-11-18, OVH bucket): policy created, app protected, first backup, replication and object copy completed. Again 2026-12-18 (Console release of 17 December 2026): credential, bucket, policy with `--secondary-target`, and app created with the scripts; the app became `protected` and `Healthy` and the backup data (AppVault files and the application folder) appeared in the bucket |
 | S3-compatible: local-snapshot, disk-to-object, disk-to-disk | Dry-run only (same provider block as the fan-out) |
 | S3-compatible: server address in policies | Needs `https://<host>`: with the bare host name the script and the Console UI both returned HTTP 500 on 2026-12-16; with `https://` the script worked (policy and first backup). The scripts add `https://` (see section 06 README) |
 | `--secondary-target`, `--list-secondary-targets` | Live (2026-12-03, S3-compatible 3-2-1-fanout, `rtp-a800-c01 \| patricu \| rtp_a800_02_NVME_SSD`) |
@@ -44,18 +45,18 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | Deleting a policy that no application uses (`delete-k8s-policy.sh`) | Live (2026-11-17, HTTP 204; again 2026-12-17 on SaaS and NetApp Console local) |
 | Deleting a policy that is still assigned to an application | Untested; delete or unprotect the applications first |
 | NetApp Console local 5.1.0 (build 8561): ONTAP S3 and StorageGRID, all four types, create, list, delete | Live (2026-12-17) with a user token (a service-account token was refused on the lookup routes). `CONSOLE_API` is the host root; `AGENT_ID` is read from `GET /system/about` when unset; `CURL_OPTS` for the certificate. Azure, AWS and S3-compatible untested on NetApp Console local |
-| HTML instead of JSON (wrong `CONSOLE_API`) | Scripts stop with a hint (tested against a stub, 2026-12-17) |
+| HTML instead of JSON (wrong `CONSOLE_API`) | Scripts stop with a hint (stub, 2026-12-17). SaaS live 2026-12-18 with `CONSOLE_API` set to the web app path: the server answers with a 404 page, all three scripts tried exited with 1 and no raw HTML parse errors; the hint for a non-JSON error body was added after that run and is stub-tested only |
 
 ## Applications (skill `bnr-k8s-protect`)
 
 | Area | Status |
 | --- | --- |
-| Create and protect in one run (`create-app-API.sh`) | Live (Azure and AWS policies, 2026-11-16 and 2026-11-17; S3-compatible 3-2-1 fan-out, 2026-11-18 and 2026-12-02 through the skills; AWS disk-to-object, 2026-12-09) |
+| Create and protect in one run (`create-app-API.sh`) | Live (S3-compatible 3-2-1 fan-out again 2026-12-18, app `protecting` right after the call and `protected` / `Healthy` later; Azure and AWS policies, 2026-11-16 and 2026-11-17; S3-compatible 3-2-1 fan-out, 2026-11-18 and 2026-12-02 through the skills; AWS disk-to-object, 2026-12-09) |
 | Create without a policy, protect later by POST `/protect` | Live (2026-11-16) |
 | Annotations `protection-command` (`protect`, `unprotect`) and `protection-policy-name` on an API-created app | Live (2026-11-16; `unprotect` on a `Protected` app again 2026-12-04). On an application in state `Failed` the `unprotect` annotation is ignored (observed 2026-12-08) |
 | Application whose first backup failed | Observed 2026-12-08: the cloud relationship stays stuck on the failed job and the controller retries hourly (up to 5 times); a new `/protect` call reuses it and fails at once. Delete the application in the Console and its AppVault on the cluster, then create and protect it again |
 | Create app with the Trident protect CLI and annotations | Tested in a NetApp Community post (March 2026) |
-| List applications (`list-k8s-apps.sh`) | Mocked API only; the underlying GET on `.../workloads/k8s/apps` returned the application list in a live session |
+| List applications (`list-k8s-apps.sh`) | Live (2026-12-18): shows the state, protection state, health and policy name; the policy column is `-` while the application is still `protecting` |
 | Verify first backup via CR annotations (`Protected`, `Failed`) | Live (2026-11-17) |
 | On-demand backup with `tridentctl-protect create backup ... --data-mover CBS` | Live (2026-11-17) |
 | Unprotect and delete an application in the Console | Observed (2026-11-17): delete is disabled while protected; deleting removes snapshots, backups and bucket objects |

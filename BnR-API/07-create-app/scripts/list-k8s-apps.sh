@@ -39,6 +39,7 @@ get() {  # $1 = URL; prints the body, or stops with the server's error text
   body=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} "${args[@]}") || {
     echo "ERROR: GET $1 failed (a 401 means the access token expired: run bnr_renew_token)" >&2
     [ -z "${body:-}" ] || printf '%s\n' "$body" >&2
+    bnr_hint_if_not_json "${body:-}"
     exit 1
   }
   bnr_require_json "GET $1" "$body"

@@ -141,7 +141,11 @@ fail_text() { # prefix
 api_get_json() {
     local b rc=0
     b=$(api_get "$@") || rc=$?
-    if [ "$rc" -ne 0 ]; then printf '%s' "$b"; return "$rc"; fi
+    if [ "$rc" -ne 0 ]; then
+        printf '%s' "$b"
+        printf '%s' "$b" | jq . >/dev/null 2>&1 || echo "the error response is not JSON. $BNR_API_HINT" >&2
+        return "$rc"
+    fi
     if ! printf '%s' "$b" | jq . >/dev/null 2>&1; then
         echo "the response is not JSON. $BNR_API_HINT" >&2
         return 1

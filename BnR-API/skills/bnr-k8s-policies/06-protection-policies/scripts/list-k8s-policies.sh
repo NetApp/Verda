@@ -36,6 +36,7 @@ args=(-sS --fail-with-body
 body=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} "${args[@]}") || {
   echo "ERROR: listing policies failed (a 401 means the access token expired: run bnr_renew_token)" >&2
   [ -z "${body:-}" ] || printf '%s\n' "$body" >&2
+  bnr_hint_if_not_json "${body:-}"
   exit 1
 }
 

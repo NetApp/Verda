@@ -131,6 +131,7 @@ api_get_or_die() {
   body=$(api_get "$1") || {
     echo "ERROR: GET ${CONSOLE_API}$1 failed" >&2
     [ -z "$body" ] || printf '%s\n' "$body" >&2
+    bnr_hint_if_not_json "$body"
     exit 1
   }
   bnr_require_json "GET ${CONSOLE_API}$1" "$body"
@@ -145,6 +146,13 @@ bnr_require_json() {
   echo "ERROR: $1 returned a response that is not JSON. $BNR_API_HINT" >&2
   printf '%s\n' "$2" | head -c 300 >&2; echo >&2
   exit 1
+}
+
+# For a failed call: print the CONSOLE_API hint when the error body is not JSON (for example the
+# 404 page of a web server for a wrong CONSOLE_API). Never stops the script. Usage: bnr_hint_if_not_json "$body"
+bnr_hint_if_not_json() {
+  printf '%s' "${1:-}" | jq . >/dev/null 2>&1 || echo "HINT: the error response is not JSON. $BNR_API_HINT" >&2
+  return 0
 }
 
 # Like bnr_require_json for a response saved in a file. An empty file is fine (some calls return
