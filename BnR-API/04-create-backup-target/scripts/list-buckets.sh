@@ -178,7 +178,7 @@ query_provider() { # provider
         else
             : > "$ERR_FILE"
             if ! accounts=$(api_get_json "/occm/api/accounts/cloud-providers" 2>"$ERR_FILE"); then
-                add_result "$provider" "" '[]' "$(fail_text 'AWS account list failed')"
+                add_result "$provider" "" '[]' "$(fail_text 'AWS account list failed (the call may not exist on NetApp Console local: pass --aws-account-id)')"
                 return
             fi
             accounts=$(echo "$accounts" | jq -c '[.awsAccounts[]? | {id: .accountId, name: "\(.accountName) (\(.accountId))"}]')

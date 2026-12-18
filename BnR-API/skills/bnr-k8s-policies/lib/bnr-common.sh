@@ -55,6 +55,7 @@ get_ncl_token() {
   token=$(printf '%s' "$body" | jq -r '.access_token // .accessToken // empty')
   if [ -z "$token" ]; then
     echo "ERROR: no access token in the response. Check NCL_USERNAME and NCL_PASSWORD." >&2
+    printf '%s' "$body" | jq -r 'select(.error_description or .error) | "Server: \(.error_description // .error)"' >&2 2>/dev/null || true
     return 1
   fi
   printf '%s' "$token"

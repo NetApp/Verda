@@ -8,7 +8,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 
 | Area | Status |
 | --- | --- |
-| Refresh token to access token, `bnr_renew_token` | Live (again 2026-12-18 after the NetApp Console local changes; the NetApp Console local sign-in with `NCL_USERNAME` and `NCL_PASSWORD` is untested) |
+| Refresh token to access token, `bnr_renew_token` | Live (again 2026-12-18 after the NetApp Console local changes; NetApp Console local sign-in with `NCL_USERNAME` and `NCL_PASSWORD` live 2026-12-18: token returned; a wrong password stops with the server's reason, for example `Invalid user credentials`) |
 | Account discovery (`discover.sh`) | Live. Agent names (`list-connectors`): live 2026-12-03. Accounts with non-UUID IDs (`account-xxxx`) untested for Backup and Recovery |
 | Credential: ONTAP S3 | Live (`create-s3-credential.sh`, returns a job ID) |
 | Credential: Azure | Live (2026-11-11) |
@@ -21,7 +21,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 | Bucket: AWS S3 | Live (2026-11-17 and 2026-11-18 with the `netapp-backup-` prefix; 2026-12-07 in `us-east-1` and 2026-12-09 in `eu-central-1`, both with `--wait`); tags tested 2026-10-30. `--list-regions` needs `ec2:DescribeRegions` on the IAM user |
 | Storage account: Azure | Live (2026-10-28, not retested) |
 | Bucket: S3-compatible | Live (2026-10-28; again 2026-12-03 with `--wait`; 2026-12-18 with `--wait`, OVH Object Storage) |
-| `CURL_OPTS`, stop on non-JSON responses and `AGENT_ID` lookup in sections 01-05 and 07 | Stub-tested 2026-12-17. SaaS live 2026-12-18 (Console release of 17 December 2026): `bnr_renew_token`, `discover.sh`, `list-clusters.sh`, `list-buckets.sh`, `list-k8s-apps.sh`, `create-s3-credential.sh`, `create-s3-compatible-bucket.sh`, `create-app-API.sh`. NetApp Console local: untested |
+| `CURL_OPTS`, stop on non-JSON responses and `AGENT_ID` lookup in sections 01-05 and 07 | Stub-tested 2026-12-17. SaaS live 2026-12-18 (Console release of 17 December 2026): `bnr_renew_token`, `discover.sh`, `list-clusters.sh`, `list-buckets.sh`, `list-k8s-apps.sh`, `create-s3-credential.sh`, `create-s3-compatible-bucket.sh`, `create-app-API.sh`. NetApp Console local live 2026-12-18 (`CURL_OPTS="-k"`, `AGENT_ID` unset and read from `/system/about`): `list-clusters.sh`, `list-k8s-apps.sh`, `list-k8s-policies.sh` and `list-buckets.sh` (ONTAP S3 and StorageGRID credentials and buckets listed). `list-buckets.sh --provider AWS` without `--aws-account-id` gets a non-JSON answer on NetApp Console local, so the AWS account lookup is probably not available there. Writes (credential, bucket, application) on NetApp Console local: untested |
 | Bucket: StorageGRID | Untested |
 | Object lock (any provider), customer-managed KMS keys | Untested |
 | OCCM credential, Trident Protect install, cluster `connected` | Live (2026-11-16 with chart `100.2610.1-console`, 2026-12-02 with `100.2611.0-console`). Install can fail on a leftover webhook configuration (see section 05 README) |
