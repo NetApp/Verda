@@ -59,7 +59,11 @@ tenancy_get() {
     bnr_hint_if_not_json "${body:-}"
     exit 1
   }
-  bnr_require_json "GET ${CONSOLE_API}$1" "${body}"
+  if ! printf '%s' "${body}" | jq . >/dev/null 2>&1; then
+    echo "ERROR: GET ${CONSOLE_API}$1 returned a response that is not JSON. $BNR_API_HINT" >&2
+    echo "On NetApp Console local the /tenancy routes may not exist (the web app's HTML page comes back): set ACCOUNT_ID yourself; AGENT_ID is read from /system/about when unset." >&2
+    exit 1
+  fi
   printf '%s' "${body}"
 }
 
