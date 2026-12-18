@@ -10,6 +10,7 @@
 # https://cloudmanager.cloud.netapp.com. AGENT_ID is sent as X-Agent-Id if set.
 # Aliases: BEARER_TOKEN, ORG_ID, API_HOST.
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 

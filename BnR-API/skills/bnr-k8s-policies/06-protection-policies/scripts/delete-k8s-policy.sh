@@ -17,6 +17,7 @@
 # Endpoint: DELETE .../v1/workloads/k8s/kubernetes/policies/<policyId> (verified live: HTTP 204).
 # A policy that is still assigned to protected applications may be refused by the server.
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 

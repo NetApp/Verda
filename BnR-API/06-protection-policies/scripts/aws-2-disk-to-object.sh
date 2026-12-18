@@ -32,6 +32,7 @@
 #   PARTIAL_BACKUP               Allow partial backups: true or false (false)
 #
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 bnr_env_aliases

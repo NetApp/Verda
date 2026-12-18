@@ -6,7 +6,7 @@ Community examples for automating NetApp Backup and Recovery operations through 
 
 > **Experimental AI skills:** [`skills/`](skills/README.md) packages these scripts as three Claude skills (`bnr-k8s-setup`, `bnr-k8s-policies`, `bnr-k8s-protect`). The skills are **experimental**: they run scripts that create and delete real cloud resources, so use a test account or non-production resources first. The scripts and READMEs in the numbered sections remain the source of truth; the skills contain generated copies.
 
-> **NetApp Console local:** Only the protection policy scripts (section 06: create, list and delete with ONTAP S3 and StorageGRID) have been tested with NetApp Console local 5.1.0 (see the NCL section of its README). The other scripts and the skills have **not been tested with NetApp Console local** yet. Using them there might require changes, for example to the API endpoint, the authentication flow or the available API calls.
+> **NetApp Console local:** Only the protection policy scripts (section 06: create, list and delete with ONTAP S3 and StorageGRID) have been tested with NetApp Console local 5.1.0 (see the NCL section of its README). The other scripts (sections 00-05 and 07) now honor `CURL_OPTS`, look up `AGENT_ID` and stop on non-JSON responses, and section 00 has an NCL sign-in, but they and the skills have **not been tested with NetApp Console local** yet. Using them there might require changes, for example to the API endpoint, the authentication flow or the available API calls.
 
 ## Prerequisites
 
@@ -39,6 +39,7 @@ Work through the sections in order the first time. Later sections assume the env
 - Copy `00-authentication/env.sh.example` to `env.sh`, fill it in, and `source` it. `env.sh` is git-ignored.
 - Each section keeps its scripts in a `scripts/` subfolder. Scripts that create or delete something take `--dry-run` to preview the request first.
 - Treat refresh tokens, access tokens, client secrets and cloud keys like passwords.
+- `CURL_OPTS` adds options to every curl call of the scripts, for example `CURL_OPTS="--cacert <ca.pem>"` for the internal certificate of a NetApp Console local deployment (`-k` only for tests). On NetApp Console local, `CONSOLE_API` is the host root (`https://<host>`) and `AGENT_ID` can stay unset: the scripts read it from `/system/about`. A response that is not JSON (usually a wrong `CONSOLE_API`) stops the script with a hint.
 
 ## Contributing
 

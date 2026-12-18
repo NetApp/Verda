@@ -10,6 +10,7 @@
 # The call returns a job ID.
 ################################################################################
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 
@@ -117,6 +118,7 @@ done
 
 # BEARER_TOKEN, ORG_ID and API_HOST are accepted as aliases; the host defaults to the Console API.
 bnr_env_aliases
+bnr_resolve_agent_id   # NetApp Console local: agent ID from /system/about
 
 for command in jq curl; do
     if ! command -v "$command" >/dev/null 2>&1; then
@@ -149,7 +151,7 @@ fetch_credentials() {
         -H "Accept: application/json"
         -H "X-Agent-Id: ${AGENT_ID}")
     [ -n "$WORKSPACE_ID" ] && args+=(-H "x-netapp-workspace-id: ${WORKSPACE_ID}")
-    curl "${args[@]}"
+    curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} "${args[@]}"
 }
 
 CRED_LIST='(if type == "array" then . else (.items // .credentials // .records // []) end)'
@@ -226,9 +228,10 @@ POST_ARGS=(-sS -o "$BODY_FILE" -w '%{http_code}' -X POST "$CREDENTIALS_URL"
 [ -n "$WORKSPACE_ID" ] && POST_ARGS+=(-H "x-netapp-workspace-id: ${WORKSPACE_ID}")
 
 # The body (with the secret) goes through stdin, not the command line.
-HTTP_STATUS=$(printf '%s' "$PAYLOAD" | curl "${POST_ARGS[@]}") || HTTP_STATUS=""
+HTTP_STATUS=$(printf '%s' "$PAYLOAD" | curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} "${POST_ARGS[@]}") || HTTP_STATUS=""
 
 if [ -n "$HTTP_STATUS" ] && [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
+    bnr_require_json_file "POST ${CREDENTIALS_URL}" "$BODY_FILE"
     print_message "Credential request accepted."
     print_message "HTTP Status: $HTTP_STATUS"
     echo

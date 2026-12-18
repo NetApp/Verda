@@ -32,6 +32,34 @@ get_access_token() {
     | jq -r .access_token
 }
 
+# NetApp Console local deployment (NCL): sign in with a Console USER and print the access token.
+# POST ${CONSOLE_API}/oauth/token with {grant_type: "password", username, password}. The token is
+# valid for 6 hours. Use a user token: a service-account token (BACKUP_ADMIN) got 403 on some routes.
+# Requires CONSOLE_API (the host root, https://<host>), NCL_USERNAME, NCL_PASSWORD.
+# The password goes to curl through stdin, not the command line. Honors CURL_OPTS.
+# Prints nothing and returns 1 (reason on stderr) when no token comes back.
+get_ncl_token() {
+  require_env CONSOLE_API NCL_USERNAME NCL_PASSWORD
+  local body token
+  body=$(jq -n --arg u "${NCL_USERNAME}" --arg p "${NCL_PASSWORD}" \
+        '{grant_type: "password", username: $u, password: $p}' \
+    | curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -sS -X POST "${CONSOLE_API%/}/oauth/token" \
+        -H "Content-Type: application/json" -H "Accept: application/json" --data-binary @-) || {
+    echo "ERROR: POST ${CONSOLE_API%/}/oauth/token failed. Check CONSOLE_API and CURL_OPTS (internal CA: --cacert <ca.pem>)." >&2
+    return 1
+  }
+  if ! printf '%s' "$body" | jq . >/dev/null 2>&1; then
+    echo "ERROR: POST ${CONSOLE_API%/}/oauth/token returned a response that is not JSON. $BNR_API_HINT" >&2
+    return 1
+  fi
+  token=$(printf '%s' "$body" | jq -r '.access_token // .accessToken // empty')
+  if [ -z "$token" ]; then
+    echo "ERROR: no access token in the response. Check NCL_USERNAME and NCL_PASSWORD." >&2
+    return 1
+  fi
+  printf '%s' "$token"
+}
+
 # Poll the Backup and Recovery object-storage list until a bucket name appears.
 # Usage: wait_for_object_store "<query>" "<bucket name>" [timeout seconds]
 #   query example: "provider=ONTAP_S3&credential-id=<id>" or "provider=AWS"
@@ -117,6 +145,13 @@ bnr_require_json() {
   echo "ERROR: $1 returned a response that is not JSON. $BNR_API_HINT" >&2
   printf '%s\n' "$2" | head -c 300 >&2; echo >&2
   exit 1
+}
+
+# Like bnr_require_json for a response saved in a file. An empty file is fine (some calls return
+# no body). Usage: bnr_require_json_file "POST <url>" "$BODY_FILE"
+bnr_require_json_file() {
+  [ -s "$2" ] || return 0
+  bnr_require_json "$1" "$(cat "$2")"
 }
 
 # Pretty-print a JSON response read from stdin; stop with a hint if it is not JSON.

@@ -50,6 +50,7 @@
 # TARGET_STORAGE_SYSTEM_UUID yourself.
 #
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 bnr_env_aliases
