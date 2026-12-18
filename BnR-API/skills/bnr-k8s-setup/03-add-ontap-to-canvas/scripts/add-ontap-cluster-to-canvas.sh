@@ -7,6 +7,7 @@
 # Requires: curl, jq. Variables follow 00-authentication/env.sh.example.
 ################################################################################
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 
@@ -103,6 +104,7 @@ done
 [ -z "$CLUSTER_NAME" ] && CLUSTER_NAME="$CLUSTER_ADDRESS"
 # BEARER_TOKEN, ORG_ID and API_HOST are accepted as aliases; the host defaults to the Console API.
 bnr_env_aliases
+bnr_resolve_agent_id   # NetApp Console local: agent ID from /system/about
 
 for command in jq curl; do
     if ! command -v "$command" >/dev/null 2>&1; then
@@ -129,11 +131,14 @@ if [ -z "$TENANT_ID" ]; then
 
     WORKSPACES_FILE=$(mktemp)
     trap 'rm -f "$WORKSPACES_FILE"' EXIT
-    WORKSPACES_STATUS=$(curl -sS -o "$WORKSPACES_FILE" -w '%{http_code}' \
+    WORKSPACES_STATUS=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -sS -o "$WORKSPACES_FILE" -w '%{http_code}' \
         -X GET "$WORKSPACES_URL" \
         -H "Authorization: Bearer $ACCESS_TOKEN" \
         -H "Accept: application/json")
     WORKSPACES_RESPONSE=$(cat "$WORKSPACES_FILE")
+    if [ "$WORKSPACES_STATUS" -ge 200 ] && [ "$WORKSPACES_STATUS" -lt 300 ]; then
+        bnr_require_json "GET ${WORKSPACES_URL}" "$WORKSPACES_RESPONSE"
+    fi
 
     if [ "$WORKSPACES_STATUS" -lt 200 ] || [ "$WORKSPACES_STATUS" -ge 300 ]; then
         print_message "Error: Could not retrieve Console workspaces."
@@ -218,7 +223,7 @@ fi
 
 print_message "\nAdding ONTAP cluster at ${WORKING_ENVIRONMENTS_URL}"
 BODY_FILE=$(mktemp "$(d="${TMPDIR:-/tmp}"; echo "${d%/}")/netapp_add_ontap_cluster_response.XXXXXX")
-HTTP_STATUS=$(curl -sS -o "$BODY_FILE" -w '%{http_code}' -X POST "$WORKING_ENVIRONMENTS_URL" \
+HTTP_STATUS=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -sS -o "$BODY_FILE" -w '%{http_code}' -X POST "$WORKING_ENVIRONMENTS_URL" \
     -H "Authorization: Bearer $ACCESS_TOKEN" \
     -H "Content-Type: application/json" \
     -H "Accept: application/json" \
@@ -229,6 +234,7 @@ HTTP_STATUS=$(curl -sS -o "$BODY_FILE" -w '%{http_code}' -X POST "$WORKING_ENVIR
 if [ -z "$RESPONSE_FILE" ]; then RESPONSE_FILE="$BODY_FILE"; else mv "$BODY_FILE" "$RESPONSE_FILE"; fi
 
 if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
+    bnr_require_json_file "POST ${WORKING_ENVIRONMENTS_URL}" "$RESPONSE_FILE"
     print_message "ONTAP cluster add request accepted."
     print_message "HTTP Status: $HTTP_STATUS"
     echo "Response saved to: $RESPONSE_FILE"

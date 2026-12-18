@@ -12,6 +12,7 @@
 
 set -euo pipefail
 
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 
@@ -141,6 +142,7 @@ done
 
 # BEARER_TOKEN, ORG_ID and API_HOST are accepted as aliases; the host defaults to the Console API.
 bnr_env_aliases
+bnr_resolve_agent_id   # NetApp Console local: agent ID from /system/about
 # Account id matches the organization unless a separate account is passed.
 [ -z "$ORG_ID" ] && ORG_ID="$ACCOUNT_ID"
 BASE_PATH="/backup-recovery/organizations/${ORG_ID}/v1/workloads/k8s"
@@ -406,7 +408,7 @@ create_application() {
     fi
 
     # Execute CREATE API call
-    HTTP_RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}" -X POST "$APPS_URL" \
+    HTTP_RESPONSE=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -s -w "\nHTTP_STATUS:%{http_code}" -X POST "$APPS_URL" \
       -H "Authorization: Bearer $ACCESS_TOKEN" \
       -H "Content-Type: application/json" \
       -H "Accept: application/json" \
@@ -426,6 +428,8 @@ create_application() {
 
     # Check if request was successful
     if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
+        { [ -z "$RESPONSE_BODY" ] || printf '%s' "$RESPONSE_BODY" | jq . >/dev/null 2>&1; } \
+            || { echo "ERROR: POST ${APPS_URL} returned HTTP $HTTP_STATUS but not JSON. $BNR_API_HINT" >&2; exit 1; }
         print_message "✅ Application created successfully!"
         print_message "HTTP Status: $HTTP_STATUS"
         echo ""
@@ -488,7 +492,7 @@ protect_application() {
     fi
 
     # Execute PROTECT API call
-    HTTP_RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}" -X POST "$PROTECT_URL" \
+    HTTP_RESPONSE=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -s -w "\nHTTP_STATUS:%{http_code}" -X POST "$PROTECT_URL" \
       -H "Authorization: Bearer $ACCESS_TOKEN" \
       -H "Content-Type: application/json" \
       -H "Accept: application/json" \
@@ -503,6 +507,8 @@ protect_application() {
 
     # Check if request was successful
     if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
+        { [ -z "$RESPONSE_BODY" ] || printf '%s' "$RESPONSE_BODY" | jq . >/dev/null 2>&1; } \
+            || { echo "ERROR: POST ${PROTECT_URL} returned HTTP $HTTP_STATUS but not JSON. $BNR_API_HINT" >&2; exit 1; }
         print_message "✅ Application protected successfully!"
         print_message "HTTP Status: $HTTP_STATUS"
         echo ""

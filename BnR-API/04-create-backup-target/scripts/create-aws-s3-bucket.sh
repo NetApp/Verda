@@ -17,6 +17,7 @@
 # The API does not enforce the prefix; the check matches the UI. Tested live 2026-11-18.
 ################################################################################
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 
@@ -138,6 +139,7 @@ done
 
 # BEARER_TOKEN, ORG_ID and API_HOST are accepted as aliases; the host defaults to the Console API.
 bnr_env_aliases
+bnr_resolve_agent_id   # NetApp Console local: agent ID from /system/about
 
 for command in jq curl; do
     if ! command -v "$command" >/dev/null 2>&1; then
@@ -305,9 +307,10 @@ POST_ARGS=(-sS -o "$BODY_FILE" -w '%{http_code}' -X POST "$BUCKETS_URL"
     -d "$PAYLOAD")
 [ -n "$WORKSPACE_ID" ] && POST_ARGS+=(-H "x-netapp-workspace-id: ${WORKSPACE_ID}")
 
-HTTP_STATUS=$(curl "${POST_ARGS[@]}") || HTTP_STATUS=""
+HTTP_STATUS=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} "${POST_ARGS[@]}") || HTTP_STATUS=""
 
 if [ -n "$HTTP_STATUS" ] && [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
+    bnr_require_json_file "POST ${BUCKETS_URL}" "$BODY_FILE"
     print_message "Bucket create request accepted."
     print_message "HTTP Status: $HTTP_STATUS"
     echo

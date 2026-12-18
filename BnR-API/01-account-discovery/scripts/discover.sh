@@ -22,6 +22,7 @@
 # if that call fails, the agent IDs are shown without names.
 # The agent IP (AGENT_IP) cannot be discovered through the API.
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "$0")/../../lib/bnr-common.sh"
 bnr_env_aliases
@@ -50,13 +51,19 @@ show() { if [ "${exports}" -eq 1 ]; then table >&2; else table; fi; }
 # GET a tenancy path (no agent header needed here).
 tenancy_get() {
   local body
-  body=$(curl -sS --fail-with-body "${CONSOLE_API}$1" \
+  body=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -sS --fail-with-body "${CONSOLE_API}$1" \
     -H "Authorization: Bearer ${ACCESS_TOKEN}" \
     -H "Accept: application/json") || {
     echo "ERROR: GET ${CONSOLE_API}$1 failed (a 401 means the access token expired: run bnr_renew_token)" >&2
     [ -z "${body}" ] || printf '%s\n' "${body}" >&2
+    bnr_hint_if_not_json "${body:-}"
     exit 1
   }
+  if ! printf '%s' "${body}" | jq . >/dev/null 2>&1; then
+    echo "ERROR: GET ${CONSOLE_API}$1 returned a response that is not JSON. $BNR_API_HINT" >&2
+    echo "On NetApp Console local the /tenancy routes may not exist (the web app's HTML page comes back): set ACCOUNT_ID yourself; AGENT_ID is read from /system/about when unset." >&2
+    exit 1
+  fi
   printf '%s' "${body}"
 }
 
@@ -96,7 +103,7 @@ workspaces=$(tenancy_get "/tenancy/account/${account_id}/workspace")
 
 # Agent names: {agentId: name}. Best effort; without it the agents are shown by ID only.
 agent_names='{}'
-if names_body=$(curl -sS --fail-with-body "${CONSOLE_API}/agents-mgmt/list-connectors/${account_id}" \
+if names_body=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -sS --fail-with-body "${CONSOLE_API}/agents-mgmt/list-connectors/${account_id}" \
     -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Accept: application/json" 2>/dev/null) \
   && agent_names=$(jq -c '[(.occms // [])[] | .agent | select(.agentId != null) | {key: .agentId, value: (.name // "")}] | from_entries' <<<"${names_body}" 2>/dev/null); then
   :

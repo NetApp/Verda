@@ -11,6 +11,7 @@
 # https://cloudmanager.cloud.netapp.com. AGENT_ID is sent as X-Agent-Id if set.
 # Aliases: BEARER_TOKEN, ORG_ID, API_HOST.
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 
@@ -24,6 +25,7 @@ while [ $# -gt 0 ]; do
 done
 
 bnr_env_aliases
+bnr_resolve_agent_id   # NetApp Console local: agent ID from /system/about
 require_env ACCOUNT_ID ACCESS_TOKEN
 
 BASE="${CONSOLE_API}/backup-recovery/organizations/${ACCOUNT_ID}/v1/workloads/k8s"
@@ -34,11 +36,13 @@ get() {  # $1 = URL; prints the body, or stops with the server's error text
     -H "X-Account-Id: ${ACCOUNT_ID}"
     -H "Accept: application/json") body
   [ -z "${AGENT_ID:-}" ] || args+=(-H "X-Agent-Id: ${AGENT_ID}")
-  body=$(curl "${args[@]}") || {
+  body=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} "${args[@]}") || {
     echo "ERROR: GET $1 failed (a 401 means the access token expired: run bnr_renew_token)" >&2
     [ -z "${body:-}" ] || printf '%s\n' "$body" >&2
+    bnr_hint_if_not_json "${body:-}"
     exit 1
   }
+  bnr_require_json "GET $1" "$body"
   printf '%s' "$body"
 }
 

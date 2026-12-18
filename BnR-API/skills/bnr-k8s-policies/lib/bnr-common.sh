@@ -32,6 +32,35 @@ get_access_token() {
     | jq -r .access_token
 }
 
+# NetApp Console local deployment (NCL): sign in with a Console USER and print the access token.
+# POST ${CONSOLE_API}/oauth/token with {grant_type: "password", username, password}. The token is
+# valid for 6 hours. Use a user token: a service-account token (BACKUP_ADMIN) got 403 on some routes.
+# Requires CONSOLE_API (the host root, https://<host>), NCL_USERNAME, NCL_PASSWORD.
+# The password goes to curl through stdin, not the command line. Honors CURL_OPTS.
+# Prints nothing and returns 1 (reason on stderr) when no token comes back.
+get_ncl_token() {
+  require_env CONSOLE_API NCL_USERNAME NCL_PASSWORD
+  local body token
+  body=$(jq -n --arg u "${NCL_USERNAME}" --arg p "${NCL_PASSWORD}" \
+        '{grant_type: "password", username: $u, password: $p}' \
+    | curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} -sS -X POST "${CONSOLE_API%/}/oauth/token" \
+        -H "Content-Type: application/json" -H "Accept: application/json" --data-binary @-) || {
+    echo "ERROR: POST ${CONSOLE_API%/}/oauth/token failed. Check CONSOLE_API and CURL_OPTS (internal CA: --cacert <ca.pem>)." >&2
+    return 1
+  }
+  if ! printf '%s' "$body" | jq . >/dev/null 2>&1; then
+    echo "ERROR: POST ${CONSOLE_API%/}/oauth/token returned a response that is not JSON. $BNR_API_HINT" >&2
+    return 1
+  fi
+  token=$(printf '%s' "$body" | jq -r '.access_token // .accessToken // empty')
+  if [ -z "$token" ]; then
+    echo "ERROR: no access token in the response. Check NCL_USERNAME and NCL_PASSWORD." >&2
+    printf '%s' "$body" | jq -r 'select(.error_description or .error) | "Server: \(.error_description // .error)"' >&2 2>/dev/null || true
+    return 1
+  fi
+  printf '%s' "$token"
+}
+
 # Poll the Backup and Recovery object-storage list until a bucket name appears.
 # Usage: wait_for_object_store "<query>" "<bucket name>" [timeout seconds]
 #   query example: "provider=ONTAP_S3&credential-id=<id>" or "provider=AWS"
@@ -103,6 +132,7 @@ api_get_or_die() {
   body=$(api_get "$1") || {
     echo "ERROR: GET ${CONSOLE_API}$1 failed" >&2
     [ -z "$body" ] || printf '%s\n' "$body" >&2
+    bnr_hint_if_not_json "$body"
     exit 1
   }
   bnr_require_json "GET ${CONSOLE_API}$1" "$body"
@@ -117,6 +147,20 @@ bnr_require_json() {
   echo "ERROR: $1 returned a response that is not JSON. $BNR_API_HINT" >&2
   printf '%s\n' "$2" | head -c 300 >&2; echo >&2
   exit 1
+}
+
+# For a failed call: print the CONSOLE_API hint when the error body is not JSON (for example the
+# 404 page of a web server for a wrong CONSOLE_API). Never stops the script. Usage: bnr_hint_if_not_json "$body"
+bnr_hint_if_not_json() {
+  printf '%s' "${1:-}" | jq . >/dev/null 2>&1 || echo "HINT: the error response is not JSON. $BNR_API_HINT" >&2
+  return 0
+}
+
+# Like bnr_require_json for a response saved in a file. An empty file is fine (some calls return
+# no body). Usage: bnr_require_json_file "POST <url>" "$BODY_FILE"
+bnr_require_json_file() {
+  [ -s "$2" ] || return 0
+  bnr_require_json "$1" "$(cat "$2")"
 }
 
 # Pretty-print a JSON response read from stdin; stop with a hint if it is not JSON.

@@ -13,6 +13,7 @@
 # empty list and is not yet tested with buckets. Read-only.
 ################################################################################
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/bnr-common.sh"
 
@@ -94,6 +95,7 @@ done
 
 # BEARER_TOKEN, ORG_ID and API_HOST are accepted as aliases; the host defaults to the Console API.
 bnr_env_aliases
+bnr_resolve_agent_id   # NetApp Console local: agent ID from /system/about
 
 for command in jq curl; do
     if ! command -v "$command" >/dev/null 2>&1; then
@@ -134,13 +136,30 @@ fail_text() { # prefix
     echo "$1${reason:+: $reason}"
 }
 
+# api_get that also fails (hint on stderr, no output) when the response is not JSON, for example
+# the HTML of the Console web app returned for a wrong CONSOLE_API.
+api_get_json() {
+    local b rc=0
+    b=$(api_get "$@") || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        printf '%s' "$b"
+        printf '%s' "$b" | jq . >/dev/null 2>&1 || echo "the error response is not JSON. $BNR_API_HINT" >&2
+        return "$rc"
+    fi
+    if ! printf '%s' "$b" | jq . >/dev/null 2>&1; then
+        echo "the response is not JSON. $BNR_API_HINT" >&2
+        return 1
+    fi
+    printf '%s' "$b"
+}
+
 # Query one object-storage list. Prints the bucket array as JSON, or returns 1.
 fetch_buckets() { # provider [extra query, e.g. credential-id=<id>]
     local query="provider=$1" body
     [ -n "${2:-}" ] && query="${query}&$2"
     : > "$ERR_FILE"
     [ "$DEBUG" = "true" ] && echo "GET ${CONSOLE_API}${BASE}/object-storage?${query}" >&2
-    if body=$(api_get "${BASE}/object-storage?${query}" 2>"$ERR_FILE"); then
+    if body=$(api_get_json "${BASE}/object-storage?${query}" 2>"$ERR_FILE"); then
         echo "$body" | jq -c "${LIST_OF}"
     else
         { echo "$body" | jq -r '.message // .error // .detail // empty' 2>/dev/null || echo "$body" | head -c 200; } >> "$ERR_FILE" || true
@@ -149,7 +168,7 @@ fetch_buckets() { # provider [extra query, e.g. credential-id=<id>]
 }
 
 query_provider() { # provider
-    local provider=$1 buckets err creds cred_ids
+    local provider=$1 buckets creds
     if [ "$provider" = "AWS" ]; then
         # The API needs the AWS account ID to list S3 buckets. Query every AWS
         # account known to the Console, unless --aws-account-id limits it.
@@ -158,8 +177,8 @@ query_provider() { # provider
             accounts=$(jq -nc --arg id "$AWS_ACCOUNT_ID" '[{id: $id, name: $id}]')
         else
             : > "$ERR_FILE"
-            if ! accounts=$(api_get "/occm/api/accounts/cloud-providers" 2>"$ERR_FILE"); then
-                add_result "$provider" "" '[]' "$(fail_text 'AWS account list failed')"
+            if ! accounts=$(api_get_json "/occm/api/accounts/cloud-providers" 2>"$ERR_FILE"); then
+                add_result "$provider" "" '[]' "$(fail_text 'AWS account list failed (the call may not exist on NetApp Console local: pass --aws-account-id)')"
                 return
             fi
             accounts=$(echo "$accounts" | jq -c '[.awsAccounts[]? | {id: .accountId, name: "\(.accountName) (\(.accountId))"}]')
@@ -184,7 +203,7 @@ query_provider() { # provider
         local sub_id="$AZ_SUBSCRIPTION_ID" sub_enc rg_enc
         if [ -z "$sub_id" ] && [ -n "$AZ_SUBSCRIPTION_NAME" ]; then
             : > "$ERR_FILE"
-            if ! sub_id=$(api_get "/account/${ACCOUNT_ID}/providers/cloudmanager_cbs/api/v1/azure/subscription" 2>"$ERR_FILE" \
+            if ! sub_id=$(api_get_json "/account/${ACCOUNT_ID}/providers/cloudmanager_cbs/api/v1/azure/subscription" 2>"$ERR_FILE" \
                     | jq -r --arg n "$AZ_SUBSCRIPTION_NAME" '[.subscription[]? | select(.name == $n)] | .[0].id // empty'); then
                 add_result "$provider" "" '[]' "$(fail_text 'Azure subscription lookup failed')"
                 return
@@ -208,7 +227,7 @@ query_provider() { # provider
     fi
     if [[ " ${CREDENTIAL_PROVIDERS[*]} " == *" ${provider} "* ]]; then
         : > "$ERR_FILE"
-        if ! creds=$(api_get "${BASE}/credentials?provider=${provider}" 2>"$ERR_FILE"); then
+        if ! creds=$(api_get_json "${BASE}/credentials?provider=${provider}" 2>"$ERR_FILE"); then
             add_result "$provider" "" '[]' "$(fail_text 'credential list failed (provider not supported by this Backup and Recovery version?)')"
             return
         fi
@@ -262,7 +281,6 @@ render_rows() { # with-lock-column (true|false)
         | @tsv'
 }
 
-TOTAL=0
 echo "$RESULTS" | jq -c '.[]' | while IFS= read -r group; do
     provider=$(echo "$group" | jq -r '.provider')
     credential=$(echo "$group" | jq -r '.credential // empty')

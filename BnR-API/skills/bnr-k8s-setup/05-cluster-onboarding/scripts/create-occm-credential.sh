@@ -8,9 +8,11 @@
 # Output: export statements for OCCM_ID, CLIENT_ID and CLIENT_SECRET on stdout,
 # status messages on stderr. The client secret is shown only once.
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../lib/bnr-common.sh
 source "$(dirname "$0")/../../lib/bnr-common.sh"
 bnr_env_aliases
+bnr_resolve_agent_id   # NetApp Console local: agent ID from /system/about
 
 OCCM_NAME=""; DRY_RUN=false
 for arg in "$@"; do
@@ -33,7 +35,7 @@ if $DRY_RUN; then
   exit 0
 fi
 
-RESPONSE=$(curl --no-progress-meter --fail-with-body -X POST \
+RESPONSE=$(curl ${CURL_ARGS[@]+"${CURL_ARGS[@]}"} --no-progress-meter --fail-with-body -X POST \
   "${CONSOLE_API}/account/${ACCOUNT_ID}/providers/cloudmanager_occmauth/api/v0.1/services" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer ${ACCESS_TOKEN}" \
@@ -43,6 +45,8 @@ RESPONSE=$(curl --no-progress-meter --fail-with-body -X POST \
   echo "Request failed: ${RESPONSE:-no response}" >&2
   exit 1
 }
+
+bnr_require_json "POST ${CONSOLE_API}/account/${ACCOUNT_ID}/providers/cloudmanager_occmauth/api/v0.1/services" "${RESPONSE}"
 
 # Export statements go to stdout (for eval); status goes to stderr so the secret is not echoed.
 jq -r '"export OCCM_ID=\(.id|@sh)\nexport CLIENT_ID=\(.clientId|@sh)\nexport CLIENT_SECRET=\(.clientSecret|@sh)"' <<<"${RESPONSE}"
