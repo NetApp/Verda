@@ -5,7 +5,7 @@
 # This execution hook has been tested with YugabyteDB 2.17.0.0-b24 (deployed using Helm) and NetApp Astra Control Service
 # args: [pre <master-addresses> <db-name> | post <master-addresses> <yugabyte-snapshot-UUID>]
 # pre: Performs a pre-snapshot hook, where a snapshot of the desired database is taken.
-# post: Performs a post-restore hook, where a snapshot (referenced by Yugabyte Snapshot UUID) is used to restore data changes)
+# post: Performs a post-restore hook, where a snapshot (referenced by Yugabyte Snapshot UUID) is used to restore data changes.
 
 # error codes
 ebase=100
