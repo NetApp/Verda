@@ -130,7 +130,7 @@ scale_deployment(){
     error "$0: Error in scaling deployment ${deployment} to ${replicas} replicas."
     rc=${epostrestore}
   else
-    info "$0: Succesfully scaled deployment ${deployment} to ${replicas} replicas."
+    info "$0: Successfully scaled deployment ${deployment} to ${replicas} replicas."
   fi
 }
 
