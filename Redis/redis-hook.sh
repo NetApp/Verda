@@ -44,7 +44,7 @@ init(){
 
   # Check if required Redis environment is set:
   if [[ -z $REDIS_PORT || -z $REDIS_PASSWORD ]]; then
-    error "REDIS_PORT and/or REDIS_PASSWORD no set, exiting."
+    error "REDIS_PORT and/or REDIS_PASSWORD not set, exiting."
     rc=$eusage
     exit ${rc}
   fi
@@ -116,7 +116,7 @@ prehook() {
       rc=${epre}
     fi
   else
-    info "Persistence mode: AOF - supending automatic rewrites during snapshot"
+    info "Persistence mode: AOF - suspending automatic rewrites during snapshot"
     ## Get current rewrite-percentage and save it in $REWRITEPCTFILE:
     let REWRITEPERCENT=$($REDISCLI config get auto-aof-rewrite-percentage | tail -n 1)
     printf "$REWRITEPERCENT" > $REWRITEPCTFILE
