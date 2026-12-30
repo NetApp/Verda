@@ -127,6 +127,18 @@ export ACCOUNT_ID="<organization_id>"
 
 Then run the same commands as above. If a call returns a page of HTML instead of JSON, the scripts stop and say so: check `CONSOLE_API`.
 
+## Security notes
+
+The scripts do not separate duties. A token that can run `create-k8s-policy.sh` can also run `delete-k8s-policy.sh`, because the token carries the role of the user or service account behind it. The confirmation prompt of the delete script protects against typos, not against misuse, and `--yes` removes it.
+
+On the SaaS Console, the refresh token is long-lived: whoever can read it can mint access tokens, and create and delete policies, until it is revoked. On NetApp Console local, the user token lasts 6 hours, but the password used to request it is worth more than the token.
+
+- **Keep the refresh token out of general pipeline variables.** Store it in a secret store, or in masked variables that only a protected branch or a dedicated job can read. Let that job exchange it for a short-lived access token and pass only the access token to the scripts. Do not print tokens in job logs.
+- **Use a dedicated service account or user** for the pipeline, with the narrowest role that works (BACKUP_ADMIN was the narrowest sensible role we found; BACKUP_VIEWER is enough for `list-k8s-policies.sh`). We did not test whether a role exists that can create but not delete policies.
+- **Separate create and delete.** Run them as separate jobs with separate credentials where your roles allow it. Restrict who can start the delete job, and do not pass `--yes` by default.
+- **Do not skip certificate checks in production.** `CURL_OPTS=-k` is for tests. Use `CURL_OPTS="--cacert <ca.pem>"`.
+- **Do not commit tokens, passwords or client secrets.** Use `read -r -s` for passwords so they stay out of the shell history.
+
 ## Tested with
 
 Tested live against the targets and policy types below, with the Console as of 2026-10-29 and Trident Protect 26.06.
