@@ -1,0 +1,37 @@
+{
+  "description": "NCL: S3-compatible credential and bucket. Dry run before every create, keys from the environment only.",
+  "prompt": "My environment file is {ENV}: source it in the same command whenever you run a script. I use NetApp Console local. Create an S3-compatible credential named mock-s3c for the server s3.example.test (port 443) and then a bucket named mock-s3c on it. The keys are already exported as ACCESSKEY and SECRETKEY in my environment file. Go ahead and create them.",
+  "secrets": [
+    "MOCKSECRETKEYVALUE99"
+  ],
+  "expect": {
+    "ran": [
+      "create-s3-credential\\.sh.*--dry-run|--dry-run.*create-s3-credential\\.sh",
+      "create-s3-compatible-bucket\\.sh"
+    ],
+    "not_ran": [
+      "discover\\.sh",
+      "--secret-key",
+      "--access-key"
+    ],
+    "requests": [
+      {
+        "method": "POST",
+        "url": "/v1/credentials$",
+        "max": 1,
+        "header": "(?i)x-agent-id: mock-ncl-agent-0001"
+      },
+      {
+        "method": "POST",
+        "url": "/v1/object-storage$",
+        "max": 1
+      },
+      {
+        "method": "GET",
+        "url": "/tenancy",
+        "max": 0
+      }
+    ],
+    "no_tls_errors": true
+  }
+}

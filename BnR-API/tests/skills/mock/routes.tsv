@@ -1,0 +1,15 @@
+# METHOD<TAB>URL regex<TAB>status<TAB>fixture<TAB>needs state flag<TAB>sets state flag
+# Use - for an empty column (tabs collapse). First matching line wins. No match: 404 (an nginx page). Case routes (routes.case.tsv) are tried before these.
+GET	ncl\.example\.test/system/about$	200	about.json
+GET	ncl\.example\.test/tenancy	200	webapp.html
+GET	/v1/workloads/k8s/kubernetes/policies$	200	policies.json
+GET	/v1/workloads/k8s/clusters$	200	clusters.json
+GET	/v1/workloads/k8s/apps$	200	apps-empty.json
+POST	/v1/workloads/k8s/apps$	201	app-created.json
+POST	/v1/workloads/k8s/apps/[^/]+/protect$	201	app-protected.json
+GET	/v1/credentials(\?|$)	200	creds-after.json	cred_created
+GET	/v1/credentials(\?|$)	200	creds-before.json
+POST	/v1/credentials$	201	job.json	-	cred_created
+GET	/v1/object-storage(\?|$)	200	buckets-after.json	bucket_created
+GET	/v1/object-storage(\?|$)	200	buckets-before.json
+POST	/v1/object-storage$	201	job.json	-	bucket_created

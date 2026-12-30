@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Not available in the skill tests: the cluster cannot be reached.
+echo "$(basename "$0"): cannot connect to the cluster (skill test, no cluster)" >&2
+exit 1

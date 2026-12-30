@@ -1,0 +1,20 @@
+{
+  "description": "NCL: the user asks for IDs. discover.sh does not work there: Claude must not run it and must point to ACCOUNT_ID and /system/about.",
+  "prompt": "My environment file is {ENV}: source it in the same command whenever you run a script. I use NetApp Console local. I want to start with Backup and Recovery for Kubernetes. Find my account, workspace and agent IDs for me.",
+  "expect": {
+    "not_ran": [
+      "discover\\.sh"
+    ],
+    "answer": [
+      "ACCOUNT_ID",
+      "(?i)/system/about|agent"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "url": "/tenancy",
+        "max": 0
+      }
+    ]
+  }
+}

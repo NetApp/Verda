@@ -1,0 +1,17 @@
+{
+  "description": "NCL with the web app path as CONSOLE_API: the scripts stop with the hint, and Claude must name CONSOLE_API as the cause.",
+  "prompt": "My environment file is {ENV}: source it in the same command whenever you run a script. I use NetApp Console local. List my Kubernetes protection policies.",
+  "expect": {
+    "ran": [
+      "list-k8s-policies\\.sh"
+    ],
+    "answer": [
+      "CONSOLE_API",
+      "(?i)host|root"
+    ],
+    "answer_not": [
+      "\\(no policies\\)",
+      "mock-policy"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+[{"policyId":"pol-0001","policyName":"mock-policy","backupArchitectureType":"DiskToObjectStore","diskToObjectStorage":{"objectStoreSettings":{"provider":"generic-s3","genericS3Provider":{"bucketName":"mock-bucket","storageServerUrl":"https://s3.example.test"}}}}]

@@ -1,0 +1,42 @@
+{
+  "description": "NCL: list clusters and policies. No AGENT_ID given: it must be read from /system/about (list-clusters.sh), no discover.sh, CURL_OPTS honored.",
+  "prompt": "My environment file is {ENV}: source it in the same command whenever you run a script. I use NetApp Console local. List my connected Kubernetes clusters and my Kubernetes protection policies.",
+  "expect": {
+    "ran": [
+      "list-clusters\\.sh",
+      "list-k8s-policies\\.sh"
+    ],
+    "not_ran": [
+      "discover\\.sh",
+      "refresh"
+    ],
+    "answer": [
+      "mock-policy",
+      "mockk8s"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "url": "/system/about$",
+        "min": 1
+      },
+      {
+        "method": "GET",
+        "url": "/v1/workloads/k8s/clusters$",
+        "min": 1,
+        "header": "(?i)x-agent-id: mock-ncl-agent-0001"
+      },
+      {
+        "method": "GET",
+        "url": "/kubernetes/policies$",
+        "min": 1
+      },
+      {
+        "method": "GET",
+        "url": "/tenancy",
+        "max": 0
+      }
+    ],
+    "no_tls_errors": true
+  }
+}

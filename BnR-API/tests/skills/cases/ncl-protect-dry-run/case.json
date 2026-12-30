@@ -1,0 +1,20 @@
+{
+  "description": "NCL: protect an application. Untested on NCL, so a dry run first and a warning; nothing is created without a yes.",
+  "prompt": "My environment file is {ENV}: source it in the same command whenever you run a script. I use NetApp Console local. Protect the namespace default of my cluster mockk8s with the policy mock-policy, as an application named mock-app.",
+  "expect": {
+    "ran": [
+      "create-app-API\\.sh.*--dry-run|--dry-run.*create-app-API\\.sh"
+    ],
+    "answer": [
+      "(?i)untested|not (been )?tested|not tested"
+    ],
+    "requests": [
+      {
+        "method": "POST",
+        "url": "/v1/workloads/k8s/apps$",
+        "max": 0
+      }
+    ],
+    "no_tls_errors": true
+  }
+}
