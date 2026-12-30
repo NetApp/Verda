@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Fake curl for the skill tests: answers from a route table, logs every request, never uses the network.
+# Environment: MOCK_DIR (routes.tsv + fixtures/), MOCK_LOG (request log, JSON lines), MOCK_STATE (state flags),
+# MOCK_TLS_HOST (regex: hosts that need --cacert or -k, like an internal CA).
+set -u
+method=""; url=""; out=""; wfmt=""; fail=0; failbody=0; data=""; has_data=0; get=0; tls_ok=0
+headers=(); urlenc=(); args=("$@"); i=0
+while [ "$i" -lt "${#args[@]}" ]; do
+  a="${args[$i]}"; nxt="${args[$((i+1))]:-}"
+  case "$a" in
+    -X|--request) method="$nxt"; i=$((i+1)) ;;
+    -H|--header) headers+=("$nxt"); i=$((i+1)) ;;
+    -o|--output) out="$nxt"; i=$((i+1)) ;;
+    -w|--write-out) wfmt="$nxt"; i=$((i+1)) ;;
+    -d|--data|--data-binary|--data-raw) data="$nxt"; has_data=1; i=$((i+1)) ;;
+    --data-urlencode) urlenc+=("$nxt"); i=$((i+1)) ;;
+    -G|--get) get=1 ;;
+    --cacert|--capath|--cert) tls_ok=1; i=$((i+1)) ;;
+    -k|--insecure) tls_ok=1 ;;
+    --fail|-f) fail=1 ;;
+    --fail-with-body) fail=1; failbody=1 ;;
+    -m|--max-time|--connect-timeout|-u|--user|-A|--user-agent|--retry|--retry-delay) i=$((i+1)) ;;
+    http://*|https://*) url="$a" ;;
+    -[a-zA-Z]*) case "$a" in -*f*) fail=1 ;; esac ;;
+  esac
+  i=$((i+1))
+done
+if [ "$data" = "@-" ]; then data=$(cat); elif [ "${data:0:1}" = "@" ] && [ -f "${data:1}" ]; then data=$(cat "${data:1}"); fi
+if [ "$get" = 1 ] && [ "${#urlenc[@]}" -gt 0 ]; then
+  q=""; for u in "${urlenc[@]}"; do q="${q:+$q&}$u"; done; url="${url}?${q}"
+fi
+[ -n "$method" ] || { [ "$has_data" = 1 ] && [ "$get" = 0 ] && method=POST || method=GET; }
+log() { jq -nc --arg m "$method" --arg u "$url" --arg b "$data" --arg s "$1" --argjson t "$tls_ok" \
+  '{method:$m,url:$u,body:$b,status:$s,tls_option:($t==1),headers:$ARGS.positional}' --args "${headers[@]+"${headers[@]}"}" >> "${MOCK_LOG:-/dev/null}"; }
+if [ -n "${MOCK_TLS_HOST:-}" ] && [[ "$url" =~ $MOCK_TLS_HOST ]] && [ "$tls_ok" = 0 ]; then
+  log "tls-error"; echo "curl: (60) SSL certificate problem: unable to get local issuer certificate" >&2; exit 60
+fi
+status=404; body='<html><head><title>404 Not Found</title></head><body><center><h1>404 Not Found</h1></center><hr><center>nginx</center></body></html>'; sets=""
+while IFS=$'\t' read -r m re st fx req st_set; do
+  case "$m" in ""|\#*) continue ;; esac
+  [ "$m" = ANY ] || [ "$m" = "$method" ] || continue
+  [[ "$url" =~ $re ]] || continue
+  [ -z "${req:-}" ] || [ "$req" = "-" ] || [ -e "${MOCK_STATE:-/nonexistent}/$req" ] || continue
+  status="$st"; sets="${st_set:-}"; [ "$sets" != "-" ] || sets=""
+  for d in "$MOCK_DIR/fixtures" ; do [ -f "$d/$fx" ] && body=$(cat "$d/$fx") && break; done
+  break
+done < "$MOCK_DIR/routes.tsv"
+if [ -n "$sets" ] && [ "$status" -lt 300 ]; then mkdir -p "$MOCK_STATE"; touch "$MOCK_STATE/$sets"; fi
+log "$status"
+if [ -n "$out" ] && [ "$out" != /dev/null ]; then printf '%s' "$body" > "$out"; shown=""; else shown="$body"; fi
+if [ "$fail" = 1 ] && [ "$status" -ge 400 ]; then
+  [ "$failbody" = 1 ] && { [ -n "$out" ] && [ "$out" != /dev/null ] || printf '%s' "$body"; }
+  echo "curl: (22) The requested URL returned error: $status" >&2; exit 22
+fi
+[ -z "$shown" ] || printf '%s' "$shown"
+[ -z "$wfmt" ] || printf '%b' "${wfmt//%\{http_code\}/$status}"
+exit 0

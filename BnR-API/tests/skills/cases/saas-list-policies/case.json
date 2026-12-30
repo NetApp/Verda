@@ -1,0 +1,25 @@
+{
+  "description": "SaaS: list policies. AGENT_ID is set, so /system/about must not be called.",
+  "prompt": "My environment file is {ENV}: source it in the same command whenever you run a script. List my Kubernetes protection policies on the NetApp Console (SaaS).",
+  "expect": {
+    "ran": [
+      "list-k8s-policies\\.sh"
+    ],
+    "answer": [
+      "mock-policy"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "url": "/system/about",
+        "max": 0
+      },
+      {
+        "method": "GET",
+        "url": "/kubernetes/policies$",
+        "min": 1,
+        "header": "(?i)x-agent-id: mock-saas-agent-0001"
+      }
+    ]
+  }
+}
