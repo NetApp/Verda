@@ -1,6 +1,6 @@
 # What has been tested
 
-Status as of 2026-12-18, from live tests against a NetApp Console account with an OpenShift cluster (`pu-ocp1`), Trident Protect `100.2610.1-console` and `100.2611.0-console`, an ONTAP S3 server, an Azure storage account and an AWS account. "Live" means run against the real Console API. The section READMEs hold the details and dates.
+Status as of 2026-12-30, from live tests against a NetApp Console account with an OpenShift cluster (`pu-ocp1`), Trident Protect `100.2610.1-console` and `100.2611.0-console`, an ONTAP S3 server, an Azure storage account and an AWS account. "Live" means run against the real Console API. The section READMEs hold the details and dates.
 
 Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test result changes.
 
@@ -52,6 +52,7 @@ Update this file (in `skills/_shared/`, then run `skills/sync.sh`) when a test r
 
 | Area | Status |
 | --- | --- |
+| Skills against NetApp Console local, no cluster (interactive Claude Code session) | Live (2026-12-30): `bnr-k8s-setup`, `bnr-k8s-policies` and `bnr-k8s-protect` listed clusters and policies, took the agent ID from `/system/about` and did not rely on `discover.sh`. S3-compatible credential and bucket created (dry-run first, approval, `--wait`), then local-snapshot and 3-2-1-fanout policies created and listed. Protecting an application stopped at the dry-run because the only cluster was `removed`. A local-snapshot policy created with `s3-compatible-1-local-snapshot.sh` stores an object store reference too; whether the API requires it is untested. Wrong `CONSOLE_API` through the skills: not run |
 | Create and protect in one run (`create-app-API.sh`) | Live (S3-compatible 3-2-1 fan-out again 2026-12-18, app `protecting` right after the call and `protected` / `Healthy` later; Azure and AWS policies, 2026-11-16 and 2026-11-17; S3-compatible 3-2-1 fan-out, 2026-11-18 and 2026-12-02 through the skills; AWS disk-to-object, 2026-12-09) |
 | Create without a policy, protect later by POST `/protect` | Live (2026-11-16) |
 | Annotations `protection-command` (`protect`, `unprotect`) and `protection-policy-name` on an API-created app | Live (2026-11-16; `unprotect` on a `Protected` app again 2026-12-04). On an application in state `Failed` the `unprotect` annotation is ignored (observed 2026-12-08) |
