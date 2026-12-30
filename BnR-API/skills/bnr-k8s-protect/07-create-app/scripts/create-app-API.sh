@@ -229,6 +229,14 @@ resolve_cluster_id() {
     fi
 
     print_message "Resolved cluster ID: $CLUSTER_ID"
+
+    local cluster_state
+    cluster_state=$(echo "$response" | jq -r --arg id "$CLUSTER_ID" \
+      '[if type == "array" then .[] else (.items[]? // empty) end] | map(select(.id == $id)) | .[0].state // empty') || true
+    if [ -n "$cluster_state" ] && [ "$cluster_state" != "connected" ]; then
+        print_message "WARNING: cluster '$CLUSTER_NAME' is in state '$cluster_state', not 'connected'."
+        print_message "         The application may be created but cannot be protected or backed up until the cluster is connected."
+    fi
     return 0
 }
 

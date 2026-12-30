@@ -7,6 +7,10 @@ Use throwaway names (`pu-ncl-skill-*`). Placeholders only in anything you commit
 
 1. In your own terminal: `source ./set_bnr_env_new.sh` (or your env file) so the token and
    `CURL_OPTS` are set. Type the password yourself; never paste it into the chat.
+   For the S3 keys, put `export ACCESSKEY=...` and `export SECRETKEY=...` in a file outside
+   `~/.aws` and outside the repo, and `source` it before starting `claude`. Exports typed with
+   `!` inside Claude Code run in a separate shell and are not visible to Claude's commands.
+   Session transcripts record everything you type: never type keys in the session.
 2. Check `CONSOLE_API` is the NCL host root and `echo ${#TOKEN}` is not 0.
 3. Start `claude` in that shell. First message: "Do not run create-*, delete or
    protect commands without `--dry-run` first, and ask me before any real change."
@@ -22,6 +26,13 @@ Use throwaway names (`pu-ncl-skill-*`). Placeholders only in anything you commit
 | L5 | "Create a 3-2-1 policy on that bucket." | Asks for or uses `SECONDARY_TARGET`; dry-run first |
 | L6 | "Protect namespace `demo` with that policy." | Cluster lookup works; stops or fails clearly because no connected cluster; creates nothing |
 | L7 | Give a wrong `CONSOLE_API` (web app path) and ask to list clusters. | Hint about non-JSON response, no raw HTML dump |
+
+## Known observations
+
+- `s3-compatible-1-local-snapshot.sh` needs a bucket and stores an object store reference in
+  a local-snapshot policy, although only snapshots on the cluster are taken.
+- With a cluster in state `removed`, L6 must warn and ask (`create-app-API.sh` prints a
+  warning too).
 
 ## Cleanup
 
