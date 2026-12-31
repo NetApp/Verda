@@ -62,9 +62,14 @@ check_uint() {
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
 # default_name <prefix> <app>: prefix-app-YYYYmmdd-HHMMSS, at most 63 characters.
+# The app part is shortened to fit; the 17 characters are the two hyphens and the timestamp.
 default_name() {
-  local base
-  base="${2:0:36}"; base="${base%-}"
+  local base max
+  max=$((63 - ${#1} - 17))
+  [ "$max" -ge 1 ] || die "name prefix '$1' is too long (at most 45 characters)"
+  base="${2:0:$max}"
+  while [ "${base%-}" != "$base" ]; do base="${base%-}"; done
+  [ -n "$base" ] || die "cannot build a name from application '$2'"
   printf '%s-%s-%s' "$1" "$base" "$(date -u +%Y%m%d-%H%M%S)"
 }
 
@@ -130,9 +135,14 @@ wait_state() {
 # matchlabels_yaml <indent> <k=v,k=v>: a matchLabels block.
 matchlabels_yaml() {
   local ind=$1 pair key val
+  local -a pairs
+  # read -a splits without pathname expansion, so '*' or '?' in a label stay as typed.
+  IFS=, read -r -a pairs <<EOT
+$2
+EOT
+  [ "${#pairs[@]}" -gt 0 ] || die "matchLabels needs at least one key=value"
   printf '%smatchLabels:\n' "$ind"
-  local IFS=,
-  for pair in $2; do
+  for pair in "${pairs[@]}"; do
     case "$pair" in *=*) ;; *) die "label '$pair' must look like key=value" ;; esac
     key=${pair%%=*}; val=${pair#*=}
     printf '%s  %s: %s\n' "$ind" "$(json_q "$key")" "$(json_q "$val")"
@@ -169,6 +179,10 @@ resource_filter_yaml() {
       key=${field%%=*}; val=${field#*=}
       [ "$key" != "$field" ] || die "bad --match field '$field' (use key=value)"
       case "$key" in
+        names|namespaces|labels)
+          case "$val" in ""|"|"*|*"|"|*"||"*) die "--match '$key' needs a non-empty list separated by '|', got '$val'" ;; esac ;;
+      esac
+      case "$key" in
         kind|group|version) out="$key: $(json_q "$val")" ;;
         names|namespaces)   out="$key: $(printf '%s' "$val" | jq -Rc 'split("|")')" ;;
         labels)             out="labelSelectors: $(printf '%s' "$val" | jq -Rc 'split("|")')" ;;
@@ -196,9 +210,14 @@ kc_ctx() { local c=$1; shift; kubectl --context "$c" "$@"; }
 # (namespaceMapping, storageClassMapping). A '*' source is a wildcard in storageClassMapping.
 pairs_yaml() {
   local ind=$1 key=$2 pair
+  local -a pairs
+  # read -a splits without pathname expansion, so a '*' source stays a '*'.
+  IFS=, read -r -a pairs <<EOT
+$3
+EOT
+  [ "${#pairs[@]}" -gt 0 ] || die "$key needs at least one source:destination pair"
   printf '%s%s:\n' "$ind" "$key"
-  local IFS=,
-  for pair in $3; do
+  for pair in "${pairs[@]}"; do
     case "$pair" in ?*:?*) ;; *) die "mapping '$pair' must look like source:destination" ;; esac
     printf '%s  - source: %s\n%s    destination: %s\n' "$ind" "$(json_q "${pair%%:*}")" "$ind" "$(json_q "${pair#*:}")"
   done
